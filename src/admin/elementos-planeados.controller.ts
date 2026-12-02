@@ -1,12 +1,14 @@
 import { Controller } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { PAISES, resolverElemento } from '../common/catalogos';
+import { PAISES } from '../common/catalogos';
+import { reglasElemento, resolverElemento } from '../common/isu-sov';
+import { analizarPrograma, MAX_ELEMENTOS } from '../common/reglas-programa';
 import { CrudController, Field } from '../common/crud.controller';
+import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseId, str } from '../common/validators';
 import { ElementoPlaneado, ProgramaPlaneado } from '../entities';
 
-const MAX_ELEMENTOS: Record<string, number> = { Corto: 7, Libre: 12 };
 
 @Controller('admin/elementos-planeados')
 export class ElementosPlaneadosController extends CrudController {
@@ -26,16 +28,19 @@ export class ElementosPlaneadosController extends CrudController {
     @InjectRepository(ProgramaPlaneado) private programas: Repository<ProgramaPlaneado>,
   ) { super(); }
 
-  async rows() {
-    const r = await this.repo.find({
-      relations: { programaPlaneado: { patinadora: true, temporada: true } },
-      order: { programaPlaneadoId: 'ASC', orden: 'ASC' },
-    });
-    return r.map((x) => ({
-      id: x.id, orden: x.orden, codigo: x.codigo, tipo: x.tipo, valorBase: x.valorBase.toFixed(2),
-      segunda: x.segundaMitad ? 'Sí' : 'No',
-      programa: `${x.programaPlaneado.patinadora.apellido} · ${x.programaPlaneado.temporada.nombre} · ${x.programaPlaneado.tipoPrograma}`,
-    }));
+  async rows(l: ListaQuery) {
+    const qb = this.repo.createQueryBuilder('e')
+      .leftJoinAndSelect('e.programaPlaneado', 'prog').leftJoinAndSelect('prog.patinadora', 'patinadora').leftJoinAndSelect('prog.temporada', 'temporada')
+      .orderBy('e.programaPlaneadoId', 'ASC').addOrderBy('e.orden', 'ASC');
+    const { rows, total } = await consultarPagina(
+      aplicarBusqueda(qb, ['e.codigo', 'e.tipo', 'patinadora.nombre', 'patinadora.apellido', 'temporada.nombre', 'prog.tipoPrograma'], l.q), l);
+    return {
+      total, rows: rows.map((x) => ({
+        id: x.id, orden: x.orden, codigo: x.codigo, tipo: x.tipo, valorBase: x.valorBase.toFixed(2),
+        segunda: x.segundaMitad ? 'Sí' : 'No',
+        programa: `${x.programaPlaneado.patinadora.apellido} · ${x.programaPlaneado.temporada.nombre} · ${x.programaPlaneado.tipoPrograma}`,
+      })),
+    };
   }
   find(id: number) {
     return this.repo.findOne({ where: { id }, relations: { programaPlaneado: { patinadora: true } } });
@@ -56,8 +61,8 @@ export class ElementosPlaneadosController extends CrudController {
         dependsOn: 'patinadoraId', url: '/admin/api/programas-planeados', param: 'patinadoraId' },
       { name: 'orden', label: 'Orden en el programa', type: 'number', required: true, value: this.v(e, b, 'orden') },
       { name: 'codigo', label: 'Código del elemento', type: 'text', required: true, value: this.v(e, b, 'codigo'),
-        hint: 'Ej.: 3Lz+3T, 2A, FCSp4, StSq3. El tipo y el valor base los calcula el servidor.' },
-      { name: 'segundaMitad', label: 'Segunda mitad (bonus ×1.1, solo salto en programa libre)', type: 'checkbox',
+        hint: 'Ej.: 3Lz+3T, 2A, FCSp4, StSq3, CCoSp4V, ChSq1. El tipo y el valor base los calcula el servidor (ISU Communication 2786).' },
+      { name: 'segundaMitad', label: 'Segunda mitad (bonus ×1.1 al valor base del salto; corto: solo el último salto, libre: los tres últimos)', type: 'checkbox',
         value: b ? b.segundaMitad === 'on' : (e?.segundaMitad ?? false) },
     ];
   }
@@ -71,19 +76,31 @@ export class ElementosPlaneadosController extends CrudController {
     // Validación de dato sensible para el estimador: el valor base NUNCA se acepta del cliente.
     const codigo = str(body.codigo);
     const info = resolverElemento(codigo);
-    if (!info) errors.codigo = 'Código de elemento no reconocido en el catálogo ISU configurado.';
+    if (!info) errors.codigo = 'Código de elemento no reconocido en el catálogo ISU (Communication 2786).';
+    // Reglas de la Communication 2786: quíntuples (no en corto; solo individuales en libre).
+    if (info && prog && !errors.codigo) {
+      const regla = reglasElemento(codigo, prog.tipoPrograma);
+      if (regla) errors.codigo = regla;
+    }
 
     const orden = Number(str(body.orden));
     if (!Number.isInteger(orden) || orden < 1 || orden > 12) errors.orden = 'El orden debe ser un entero entre 1 y 12.';
     const segunda = body.segundaMitad === 'on';
-    if (segunda && prog && prog.tipoPrograma !== 'Libre') errors.segundaMitad = 'El bonus de segunda mitad solo aplica al programa libre.';
     if (segunda && info && info.tipo !== 'Salto') errors.segundaMitad = 'El bonus de segunda mitad solo aplica a saltos.';
 
     if (prog && !errors.orden) {
-      const max = MAX_ELEMENTOS[prog.tipoPrograma];
+      const max = MAX_ELEMENTOS[prog.tipoPrograma as 'Corto' | 'Libre'];
       if (orden > max) errors.orden = `El programa ${prog.tipoPrograma.toLowerCase()} admite como máximo ${max} elementos.`;
       const dup = await this.repo.findOneBy({ programaPlaneadoId: prog.id, orden });
       if (dup && dup.id !== id) errors.orden = 'Ya existe un elemento con ese orden en el programa.';
+    }
+    // Estructura del programa (Mujeres Senior 2026/27, ISU TPH): se bloquea solo lo que el elemento NUEVO introduce,
+    // para no impedir editar planes que ya tuvieran incumplimientos anteriores.
+    if (info && prog && !errors.codigo) {
+      const otros = (await this.repo.find({ where: { programaPlaneadoId: prog.id } })).filter((o) => o.id !== id);
+      const antes = analizarPrograma(prog.tipoPrograma, otros).errores;
+      const nuevos = analizarPrograma(prog.tipoPrograma, [...otros, { codigo, tipo: info.tipo, orden, segundaMitad: segunda }]).errores.filter((e) => !antes.includes(e));
+      if (nuevos.length) { if (/bonus/i.test(nuevos[0])) errors.segundaMitad = nuevos[0]; else errors.codigo = nuevos[0]; }
     }
     if (Object.keys(errors).length) throw new FormError(errors);
     await this.repo.save({

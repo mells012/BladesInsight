@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PAISES } from '../common/catalogos';
 import { CrudController, Field } from '../common/crud.controller';
+import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseId } from '../common/validators';
 import { Competencia, Inscripcion, Patinadora, Temporada } from '../entities';
 
@@ -24,12 +25,18 @@ export class InscripcionesController extends CrudController {
     @InjectRepository(Temporada) private temporadas: Repository<Temporada>,
   ) { super(); }
 
-  async rows() {
-    const r = await this.repo.find({ relations: { competencia: { temporada: true }, patinadora: true }, order: { id: 'DESC' } });
-    return r.map((i) => ({
-      id: i.id, competencia: i.competencia.nombre, temporada: i.competencia.temporada.nombre,
-      patinadora: `${i.patinadora.apellido}, ${i.patinadora.nombre}`, pais: PAISES[i.patinadora.pais] ?? i.patinadora.pais,
-    }));
+  async rows(l: ListaQuery) {
+    const qb = this.repo.createQueryBuilder('i')
+      .leftJoinAndSelect('i.competencia', 'competencia').leftJoinAndSelect('competencia.temporada', 'temporada')
+      .leftJoinAndSelect('i.patinadora', 'patinadora').orderBy('i.id', 'DESC');
+    const { rows, total } = await consultarPagina(
+      aplicarBusqueda(qb, ['competencia.nombre', 'temporada.nombre', 'patinadora.nombre', 'patinadora.apellido', 'patinadora.pais'], l.q), l);
+    return {
+      total, rows: rows.map((i) => ({
+        id: i.id, competencia: i.competencia.nombre, temporada: i.competencia.temporada.nombre,
+        patinadora: `${i.patinadora.apellido}, ${i.patinadora.nombre}`, pais: PAISES[i.patinadora.pais] ?? i.patinadora.pais,
+      })),
+    };
   }
   find(id: number) {
     return this.repo.findOne({ where: { id }, relations: { competencia: true, patinadora: true } });

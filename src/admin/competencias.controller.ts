@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TIPOS_COMPETENCIA } from '../common/catalogos';
 import { CrudController, Field } from '../common/crud.controller';
+import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseDate, parseId, str } from '../common/validators';
 import { Competencia, Temporada } from '../entities';
 
@@ -23,9 +24,11 @@ export class CompetenciasController extends CrudController {
     @InjectRepository(Temporada) private temporadas: Repository<Temporada>,
   ) { super(); }
 
-  async rows() {
-    const r = await this.repo.find({ relations: { temporada: true }, order: { fechaInicio: 'DESC' } });
-    return r.map((c) => ({ ...c, fechas: `${c.fechaInicio} → ${c.fechaFin}`, temporada: c.temporada.nombre }));
+  async rows(l: ListaQuery) {
+    const qb = this.repo.createQueryBuilder('c').leftJoinAndSelect('c.temporada', 'temporada')
+      .orderBy('c.fechaInicio', 'DESC').addOrderBy('c.id', 'DESC');
+    const { rows, total } = await consultarPagina(aplicarBusqueda(qb, ['c.nombre', 'c.tipo', 'c.sede', 'temporada.nombre'], l.q), l);
+    return { total, rows: rows.map((c) => ({ ...c, fechas: `${c.fechaInicio} → ${c.fechaFin}`, temporada: c.temporada.nombre })) };
   }
   find(id: number) { return this.repo.findOneBy({ id }); }
   remove(id: number) { return this.repo.delete(id).then(() => undefined); }

@@ -32,3 +32,12 @@
   // Carga inicial (edición o reenvío con errores): conserva la selección guardada.
   selects.forEach((child) => load(child, true));
 })();
+
+// Confirmaciones (sin JS en línea: la CSP lo prohíbe).
+document.addEventListener('submit', (e) => {
+  const msg = e.target && e.target.dataset && e.target.dataset.confirm;
+  if (msg && !confirm(msg)) e.preventDefault();
+});
+
+// Selector de tamaño de página: envía el formulario al cambiar (sin JS en línea por la CSP).
+document.querySelectorAll('select[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form && el.form.submit()));
