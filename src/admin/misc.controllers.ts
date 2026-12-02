@@ -1,8 +1,8 @@
 import { Controller, Get, Param, Query, Req, Res } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { LessThan, Repository } from 'typeorm';
 import { resolverElemento } from '../common/catalogos';
-import { resumir, valorBasePrograma } from '../common/estimacion';
+import { estimar, resumir, valorBasePrograma } from '../common/estimacion';
 import { parseId, str } from '../common/validators';
 import {
   Competencia, ElementoPlaneado, Inscripcion, Patinadora, ProgramaPlaneado, Resultado, Temporada,
@@ -49,6 +49,7 @@ export class ApiController {
     @InjectRepository(ProgramaPlaneado) private pp: Repository<ProgramaPlaneado>,
     @InjectRepository(Resultado) private res: Repository<Resultado>,
     @InjectRepository(ElementoPlaneado) private el: Repository<ElementoPlaneado>,
+    @InjectRepository(Inscripcion) private ins: Repository<Inscripcion>,
   ) {}
 
   /**
@@ -107,6 +108,57 @@ export class ApiController {
       patinadora: { id: prog.patinadora.id, isuId: prog.patinadora.isuId },
       elementos: els.map((e) => ({ orden: e.orden, codigo: e.codigo, tipo: e.tipo, valorBase: e.valorBase, segundaMitad: e.segundaMitad })),
       valorBaseTotal: valorBasePrograma(els),
+    };
+  }
+
+  /**
+   * Estimación del segmento de un programa planeado (línea base estadística; ver `estimar`).
+   * `programaPlaneadoId` obligatorio. Con `competenciaId` solo opera sobre inscritas y usa únicamente
+   * resultados ANTERIORES a esa competencia (sin mirar al futuro).
+   * `brecha.planVsHistorico` = valor base del plan − TES histórico estimado: >0 el plan es más exigente
+   * de lo que la patinadora puntúa hoy en técnica; <0 hay margen.
+   */
+  @Get('estimacion')
+  async estimacion(
+    @Res({ passthrough: true }) r: any,
+    @Query('programaPlaneadoId') programaId?: string, @Query('competenciaId') competenciaId?: string,
+  ) {
+    const fail = (code: number, error: string) => { r.status(code); return { error }; };
+    const pid = parseId(programaId);
+    if (!pid) return fail(400, 'programaPlaneadoId es obligatorio.');
+    if (competenciaId && !parseId(competenciaId)) return fail(400, 'competenciaId inválido.');
+    const prog = await this.pp.findOne({ where: { id: pid }, relations: { patinadora: true, temporada: true } });
+    if (!prog) return fail(404, 'Programa planeado no encontrado.');
+
+    let antesDe: string | undefined;
+    let comp: Competencia | null = null;
+    if (competenciaId) {
+      comp = await this.c.findOneBy({ id: Number(competenciaId) });
+      if (!comp) return fail(404, 'Competencia no encontrada.');
+      if (!(await this.ins.findOneBy({ competenciaId: comp.id, patinadoraId: prog.patinadoraId }))) {
+        return fail(422, 'La patinadora no está inscrita en esa competencia: el estimador solo opera sobre inscritas.');
+      }
+      antesDe = comp.fechaInicio;
+    }
+    const hist = await this.res.find({
+      where: {
+        patinadoraId: prog.patinadoraId, tipoPrograma: prog.tipoPrograma,
+        ...(antesDe ? { competencia: { fechaInicio: LessThan(antesDe) } } : {}),
+      },
+      relations: { competencia: true },
+      order: { competencia: { fechaInicio: 'DESC' }, id: 'DESC' },
+    });
+    const est = estimar(hist);
+    if (!est) return fail(422, 'Sin resultados históricos de este segmento: no hay base para estimar.');
+    const base = valorBasePrograma(await this.el.find({ where: { programaPlaneadoId: prog.id } }));
+    return {
+      programaPlaneadoId: prog.id, tipoPrograma: prog.tipoPrograma,
+      patinadora: { id: prog.patinadora.id, isuId: prog.patinadora.isuId },
+      competenciaId: comp?.id ?? null,
+      estimacion: est,
+      plan: { valorBaseTotal: base },
+      brecha: { planVsHistorico: Math.round((base - est.tes) * 100) / 100 },
+      metodo: 'Promedio con decaimiento exponencial (0.8) sobre resultados del mismo segmento; rango = total ± desviación ponderada.',
     };
   }
 

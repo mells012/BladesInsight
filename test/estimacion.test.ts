@@ -21,3 +21,31 @@ describe('valorBasePrograma', () => {
   });
   it('vacío = 0', () => assert.equal(valorBasePrograma([]), 0));
 });
+
+import { estimar } from '../src/common/estimacion';
+const f = (tes: number, pcs: number, ded = 0) => ({ tes, pcs, deducciones: ded, total: Math.round((tes + pcs - ded) * 100) / 100 });
+
+describe('estimar', () => {
+  it('sin historial = null', () => assert.equal(estimar([]), null));
+  it('un solo resultado: igual al resultado, sin rango, confianza baja', () => {
+    const e = estimar([f(40, 30, 1)])!;
+    assert.deepEqual([e.tes, e.pcs, e.deducciones, e.total, e.rango, e.confianza], [40, 30, 1, 69, null, 'baja']);
+  });
+  it('el resultado más reciente pesa más', () => {
+    const e = estimar([f(50, 40), f(30, 20)])!; // totales 90 (reciente) y 50
+    assert.ok(e.total > 70 && e.total < 90, String(e.total)); // más cerca de 90 que del promedio simple (70)
+    assert.equal(e.total, 72.22);
+  });
+  it('resultados idénticos: rango degenerado', () => {
+    const e = estimar([f(40, 30), f(40, 30), f(40, 30)])!;
+    assert.deepEqual(e.rango, { bajo: 70, alto: 70 });
+    assert.equal(e.confianza, 'media');
+  });
+  it('la confianza sube con el historial', () => {
+    assert.equal(estimar(Array(6).fill(f(40, 30)))!.confianza, 'alta');
+  });
+  it('rango simétrico alrededor del total', () => {
+    const e = estimar([f(50, 40), f(30, 20)])!;
+    assert.ok(Math.abs((e.total - e.rango!.bajo) - (e.rango!.alto - e.total)) <= 0.011); // tolerancia de redondeo
+  });
+});

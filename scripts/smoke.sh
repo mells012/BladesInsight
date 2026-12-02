@@ -46,5 +46,15 @@ check "API resultados: segmento inválido" 400 "$(code -b $J "$B/admin/api/resul
 check "API resultados: patinadora inexistente" 404 "$(code -b $J "$B/admin/api/resultados?isu=ISU-000000")"
 check "API programa: valor base total (10.10 + 2ª mitad)" '"valorBaseTotal":10.1' "$(curl -s -b $J $B/admin/api/programas-planeados/1)"
 check "API programa inexistente" 404 "$(code -b $J $B/admin/api/programas-planeados/999)"
+
+# --- Estimador ---
+check "estimación sin sesión protegida" 401 "$(code $B/admin/api/estimacion?programaPlaneadoId=1)"
+check "estimación: total ponderado" '"estimacion":{"n":1,"tes":42,"pcs":36,"deducciones":0,"total":78' "$(curl -s -b $J "$B/admin/api/estimacion?programaPlaneadoId=1")"
+check "estimación: brecha plan vs histórico (10.1 − 42)" '"planVsHistorico":-31.9' "$(curl -s -b $J "$B/admin/api/estimacion?programaPlaneadoId=1")"
+check "estimación sin id" 400 "$(code -b $J $B/admin/api/estimacion)"
+check "estimación programa inexistente" 404 "$(code -b $J "$B/admin/api/estimacion?programaPlaneadoId=999")"
+check "estimación: solo inscritas" 422 "$(code -b $J "$B/admin/api/estimacion?programaPlaneadoId=1&competenciaId=1")"
+check "inscribir en la competencia" 302 "$(code -b $J -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1' $B/admin/inscripciones)"
+check "estimación inscrita: sin historial previo a la competencia (sin mirar al futuro)" "Sin resultados" "$(curl -s -b $J "$B/admin/api/estimacion?programaPlaneadoId=1&competenciaId=1")"
 rm -f $J
 exit $fail

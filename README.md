@@ -54,6 +54,9 @@ Requiere sesión de admin (cookie), igual que el resto de `/admin/api/*`.
 |---|---|
 | `GET /admin/api/resultados?isu=ISU-123456` (o `patinadoraId=`) | Historial de la patinadora: resumen por segmento (`n`, promedios de TES/PCS/deducciones/total, mejor total) y resultados, más recientes primero. Filtros opcionales: `tipoPrograma=Corto\|Libre`, `temporadaId`, `limite` (1-200, def. 50). |
 | `GET /admin/api/programas-planeados/:id` | Programa con sus elementos y `valorBaseTotal` (suma de valores base, ×1.1 en saltos de segunda mitad): el TES esperado sin GOE. |
+| `GET /admin/api/estimacion?programaPlaneadoId=ID[&competenciaId=ID]` | **Estimador mínimo.** Total, TES, PCS y deducciones esperados del segmento del programa, con rango (± desviación ponderada) y confianza (`baja` <3 resultados, `media` <6, `alta`). Incluye el valor base del plan y `brecha.planVsHistorico` (valor base − TES estimado). |
+
+**Cómo estima:** promedio con decaimiento exponencial (el resultado más reciente pesa 1, el anterior 0.8, …) sobre resultados del *mismo segmento*. Es una línea base estadística y explicable, **no** un modelo predictivo: ignora el GOE por elemento y las diferencias entre competencias. Con `competenciaId` solo opera sobre **inscritas** (422 si no) y usa únicamente resultados **anteriores** a esa competencia, para no mirar al futuro. Sin historial responde 422.
 
 Errores: `400` parámetros inválidos, `404` patinadora o programa inexistente, `401` sin sesión.
 
