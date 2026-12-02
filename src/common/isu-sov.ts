@@ -69,6 +69,7 @@ const PORCENTAJE_V = 75;
 // ---------------------------------------------------------------- Secuencias
 const PASOS = [1.6, 1.9, 2.7, 3.5, 4.1]; // StSqB, StSq1..StSq4
 const CHSQ1 = 3.5;
+const CHSP1 = 3.5;
 
 // ---------------------------------------------------------------- Construcción del catálogo (Map: sin claves heredadas del prototipo)
 const CATALOGO = new Map<string, InfoElemento>();
@@ -86,20 +87,29 @@ for (const g of GIROS) {
 }
 NIVELES.forEach((n, i) => CATALOGO.set(`StSq${n}`, { tipo: 'SecuenciaPasos', base: PASOS[i] }));
 CATALOGO.set('ChSq1', { tipo: 'SecuenciaCoreografica', base: CHSQ1 });
+CATALOGO.set('ChSp1', { tipo: 'Giro', base: CHSP1 }); // giro coreográfico (cuenta como uno de los 3 giros del libre)
 
 /** Lista completa de elementos válidos (para exponer el catálogo y para pruebas). */
 export const listarCatalogo = () => [...CATALOGO].map(([codigo, i]) => ({ codigo, ...i }));
 
 const esSalto = (c: string) => ROTACION.has(c);
 export const rotaciones = (saltoLimpio: string) => ROTACION.get(saltoLimpio) ?? 0;
+/** Letra del salto sin las rotaciones: «3Lz» → «Lz». */
+export const letraSalto = (salto: string) => salto.replace(/^\d/, '');
+export const esAxel = (salto: string) => esSalto(salto) && letraSalto(salto) === 'A';
 
 /**
  * Tipo y valor base de un elemento PLANEADO (sin marcas de ejecución). Admite combinaciones de saltos
- * «3Lz+3T» (suma de valores; el «Eu» intermedio vale 0). Devuelve null si el código no existe.
+ * «3Lz+3T» (suma de valores; el «Eu» intermedio vale 0) y secuencias de saltos del programa libre
+ * «3T+2A+Seq» (mismo valor que la suma: «los saltos de una secuencia reciben su valor completo»; el 2.º y/o 3.er
+ * salto debe ser tipo Axel). Devuelve null si el código no existe.
  */
 export function resolverElemento(codigo: string): InfoElemento | null {
-  const partes = codigo.split('+');
-  if (partes.length > 1) {
+  let partes = codigo.split('+');
+  const secuencia = partes.length > 1 && partes[partes.length - 1] === 'Seq';
+  if (secuencia) partes = partes.slice(0, -1);
+  if (partes.length > 1 || secuencia) {
+    if (partes.length < 2) return null;
     let total = 0;
     for (let i = 0; i < partes.length; i++) {
       const p = partes[i];
@@ -107,6 +117,7 @@ export function resolverElemento(codigo: string): InfoElemento | null {
       if (!esSalto(p)) return null;
       total += centavos(CATALOGO.get(p)!.base);
     }
+    if (secuencia && !partes.slice(1).some(esAxel)) return null; // en la secuencia el 2.º y/o 3.º es Axel
     return { tipo: 'Salto', base: aValor(total) };
   }
   return CATALOGO.get(codigo) ?? null;

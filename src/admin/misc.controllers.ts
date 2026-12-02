@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, Repository } from 'typeorm';
 import { FACTORES_PCS, FUENTE_SOV, listarCatalogo, resolverElemento } from '../common/isu-sov';
 import { estimar, resumir, valorBasePrograma } from '../common/estimacion';
+import { analizarPrograma } from '../common/reglas-programa';
 import { parseId, str } from '../common/validators';
 import {
   Competencia, ElementoPlaneado, Inscripcion, Patinadora, ProgramaPlaneado, Resultado, Temporada,
@@ -108,6 +109,8 @@ export class ApiController {
       patinadora: { id: prog.patinadora.id, isuId: prog.patinadora.isuId },
       elementos: els.map((e) => ({ orden: e.orden, codigo: e.codigo, tipo: e.tipo, valorBase: e.valorBase, segundaMitad: e.segundaMitad })),
       valorBaseTotal: valorBasePrograma(els),
+      // Cumplimiento de la estructura del programa (Mujeres Senior 2026/27): errores = reglas incumplidas; faltantes = lo que aún falta.
+      validacion: analizarPrograma(prog.tipoPrograma, els),
     };
   }
 
@@ -150,13 +153,15 @@ export class ApiController {
     });
     const est = estimar(hist);
     if (!est) return fail(422, 'Sin resultados históricos de este segmento: no hay base para estimar.');
-    const base = valorBasePrograma(await this.el.find({ where: { programaPlaneadoId: prog.id } }));
+    const planEls = await this.el.find({ where: { programaPlaneadoId: prog.id } });
+    const base = valorBasePrograma(planEls);
+    const completo = analizarPrograma(prog.tipoPrograma, planEls).completo;
     return {
       programaPlaneadoId: prog.id, tipoPrograma: prog.tipoPrograma,
       patinadora: { id: prog.patinadora.id, isuId: prog.patinadora.isuId },
       competenciaId: comp?.id ?? null,
       estimacion: est,
-      plan: { valorBaseTotal: base },
+      plan: { valorBaseTotal: base, completo },
       brecha: { planVsHistorico: Math.round((base - est.tes) * 100) / 100 },
       metodo: 'Promedio con decaimiento exponencial (0.8) sobre resultados del mismo segmento; rango = total ± desviación ponderada.',
     };

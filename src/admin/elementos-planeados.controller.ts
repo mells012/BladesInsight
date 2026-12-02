@@ -2,13 +2,13 @@ import { Controller } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PAISES } from '../common/catalogos';
-import { reglasElemento, resolverElemento, validarRepeticiones } from '../common/isu-sov';
+import { reglasElemento, resolverElemento } from '../common/isu-sov';
+import { analizarPrograma, MAX_ELEMENTOS } from '../common/reglas-programa';
 import { CrudController, Field } from '../common/crud.controller';
 import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseId, str } from '../common/validators';
 import { ElementoPlaneado, ProgramaPlaneado } from '../entities';
 
-const MAX_ELEMENTOS: Record<string, number> = { Corto: 7, Libre: 12 };
 
 @Controller('admin/elementos-planeados')
 export class ElementosPlaneadosController extends CrudController {
@@ -90,17 +90,18 @@ export class ElementosPlaneadosController extends CrudController {
     if (segunda && info && info.tipo !== 'Salto') errors.segundaMitad = 'El bonus de segunda mitad solo aplica a saltos.';
 
     if (prog && !errors.orden) {
-      const max = MAX_ELEMENTOS[prog.tipoPrograma];
+      const max = MAX_ELEMENTOS[prog.tipoPrograma as 'Corto' | 'Libre'];
       if (orden > max) errors.orden = `El programa ${prog.tipoPrograma.toLowerCase()} admite como máximo ${max} elementos.`;
       const dup = await this.repo.findOneBy({ programaPlaneadoId: prog.id, orden });
       if (dup && dup.id !== id) errors.orden = 'Ya existe un elemento con ese orden en el programa.';
     }
-    // Repetición de saltos en el programa libre (ISU 2786), considerando los demás elementos ya planeados.
-    if (info?.tipo === 'Salto' && prog?.tipoPrograma === 'Libre' && !errors.codigo) {
-      const otros = await this.repo.find({ where: { programaPlaneadoId: prog.id } });
-      const codigos = otros.filter((o) => o.id !== id && o.tipo === 'Salto').map((o) => o.codigo).concat(codigo);
-      const rep = validarRepeticiones(codigos);
-      if (rep) errors.codigo = rep;
+    // Estructura del programa (Mujeres Senior 2026/27, ISU TPH): se bloquea solo lo que el elemento NUEVO introduce,
+    // para no impedir editar planes que ya tuvieran incumplimientos anteriores.
+    if (info && prog && !errors.codigo) {
+      const otros = (await this.repo.find({ where: { programaPlaneadoId: prog.id } })).filter((o) => o.id !== id);
+      const antes = analizarPrograma(prog.tipoPrograma, otros).errores;
+      const nuevos = analizarPrograma(prog.tipoPrograma, [...otros, { codigo, tipo: info.tipo }]).errores.filter((e) => !antes.includes(e));
+      if (nuevos.length) errors.codigo = nuevos[0];
     }
     if (Object.keys(errors).length) throw new FormError(errors);
     await this.repo.save({
