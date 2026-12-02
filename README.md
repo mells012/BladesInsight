@@ -106,7 +106,8 @@ El esquema lo gestionan **migraciones** de TypeORM (`src/migrations/`), no `sync
 Al cambiar una entidad:
 
 ```bash
-DB_TYPE=sqlite npm run migration:generate -- src/migrations/NombreDelCambio   # genera el diff contra una base al día
+DB_TYPE=sqlite npm run migration:run                                          # base local al día (archivo data/dev.sqlite)
+DB_TYPE=sqlite npm run migration:generate -- src/migrations/NombreDelCambio   # compara entidades vs. base y genera el diff
 # 1) mueva/ajuste el archivo generado y agréguelo al final de MIGRATIONS (src/migrations/index.ts)
 # 2) revise el SQL: debe funcionar en SQL Server, PostgreSQL y SQLite
 npm run migration:show      # estado
