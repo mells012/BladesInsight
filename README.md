@@ -31,7 +31,13 @@ Ninguna regla depende solo de JavaScript del navegador: los formularios usan `no
 - **Código ISU de la patinadora** (`patinadoras.controller.ts`): es el dato que enlaza los resultados que importa el proceso de carga. Se normaliza (mayúsculas), se valida el formato `ISU-######` y se verifica **unicidad** en base de datos. También se valida la edad mínima senior (15 años al 1 de julio).
 - **Valor base y tipo del elemento** (`elementos-planeados.controller.ts`): determinan el TES esperado. El cliente **no puede enviarlos**: el servidor los calcula desde el catálogo ISU (`src/common/catalogos.ts`; p. ej. `3Lz+3T` = 10.10). Un `valorBase=99` enviado a mano se ignora. Además valida orden, máximo de elementos por segmento (7 corto / 12 libre) y que el bonus de segunda mitad aplique solo a saltos del programa libre.
 - **Coherencia de claves foráneas**: aunque el dropdown filtre, el servidor comprueba que la competencia pertenezca a la temporada y la patinadora al país elegidos, y rechaza duplicados.
-- **Acceso**: contraseñas con bcrypt (coste 12), política de contraseña, límite de 5 intentos por IP, cookie `httpOnly` + `sameSite=lax` (+ `secure` en producción) y guard global que protege `/admin/**` y la API de los dropdowns.
+- **Acceso y seguridad** (`src/auth/`):
+  - Contraseñas con bcrypt (coste 12) y política de contraseña; comparación a tiempo constante también cuando el correo no existe.
+  - **Límite de intentos persistente** (5 por IP / 15 min, en base de datos: sobrevive a reinicios y funciona con varias instancias).
+  - **Sesiones revocables**: cada JWT lleva un `jti` registrado en la tabla `sesiones`; *Salir* lo revoca en el servidor, así que un token robado deja de servir.
+  - **CSRF** en todo `POST` (cookie aleatoria + token HMAC en cada formulario, incluido el login).
+  - **Cabeceras `helmet`** con CSP estricta (`script-src 'self'`, sin JS ni estilos en línea, `frame-ancestors 'none'`).
+  - Cookie `httpOnly` + `sameSite=lax` (+ `secure` en producción) y guard global que protege `/admin/**` y la API.
 
 ## Requisito 2 · Claves foráneas con dropdowns en cascada
 
@@ -120,5 +126,6 @@ scripts/smoke.sh  Pruebas de humo
 
 ## Notas
 
+- Aún sin auditoría de cambios (quién modificó qué) ni gestión de usuarios (cambio de contraseña, más administradores).
 - `synchronize` de TypeORM crea las tablas al arrancar (apto para el alcance del curso; para producción real use migraciones).
 - El catálogo de valores base (`catalogos.ts`) es configurable: verifique los valores contra la última Comunicación ISU vigente.

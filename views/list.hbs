@@ -15,7 +15,8 @@
       {{#each cells}}<td>{{this}}</td>{{/each}}
       <td class="actions">
         <a href="{{../base}}/{{id}}/editar">Editar</a>
-        <form method="post" action="{{../base}}/{{id}}/eliminar" onsubmit="return confirm('¿Eliminar este registro?')">
+        <form method="post" action="{{../base}}/{{id}}/eliminar" data-confirm="¿Eliminar este registro?">
+          <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
           <button class="link danger">Eliminar</button>
         </form>
       </td>

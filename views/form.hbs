@@ -5,6 +5,7 @@
 </div>
 {{/if}}
 <form class="card" method="post" action="{{action}}" novalidate>
+  <input type="hidden" name="_csrf" value="{{csrfToken}}">
   {{#each fields}}
   <div class="field {{#if error}}has-error{{/if}}">
     {{#if (eq type "checkbox")}}

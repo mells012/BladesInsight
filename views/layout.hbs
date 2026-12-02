@@ -18,7 +18,7 @@
       <a href="/admin/elementos-planeados">Elementos</a>
       <a href="/admin/resultados">Resultados</a>
     </nav>
-    <form method="post" action="/logout"><span>{{user.nombre}}</span> <button class="link">Salir</button></form>
+    <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{csrfToken}}"><span>{{user.nombre}}</span> <button class="link">Salir</button></form>
   </header>
   <main>{{{body}}}</main>
   <script src="/admin.js"></script>

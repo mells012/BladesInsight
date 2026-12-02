@@ -6,6 +6,7 @@
 </div>
 {{/if}}
 <form class="card" method="post" action="{{base}}/importar/procesar" novalidate>
+  <input type="hidden" name="_csrf" value="{{csrfToken}}">
   <div class="field">
     <label for="csv">CSV</label>
     <textarea id="csv" name="csv" rows="12" placeholder="isu,temporada,competencia,segmento,tes,pcs,deducciones&#10;ISU-123456,2025/26,Mundial 2026,Corto,41.20,35.10,0">{{csv}}</textarea>

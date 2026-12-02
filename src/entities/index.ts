@@ -1,5 +1,5 @@
 import {
-  Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique,
+  Column, Entity, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn, Unique,
 } from 'typeorm';
 
 const num = { to: (v?: number) => v, from: (v: string | number) => (v == null ? v : Number(v)) };
@@ -11,6 +11,22 @@ export class Usuario {
   @Column({ name: 'password_hash', length: 100 }) passwordHash: string;
   @Column({ length: 100 }) nombre: string;
   @Column({ length: 20, default: 'Aficionado' }) rol: 'Admin' | 'Aficionado';
+}
+
+/** Sesión activa (jti del JWT): permite revocar el acceso al cerrar sesión. */
+@Entity('sesiones')
+export class Sesion {
+  @PrimaryColumn({ length: 36 }) id: string;
+  @Column({ name: 'usuario_id' }) usuarioId: number;
+  @Column('bigint', { transformer: num }) expira: number; // epoch ms
+}
+
+/** Intentos fallidos de login por clave (IP): persistente, válido con varias instancias. */
+@Entity('login_intentos')
+export class IntentoLogin {
+  @PrimaryColumn({ length: 80 }) clave: string;
+  @Column() n: number;
+  @Column('bigint', { transformer: num }) hasta: number; // epoch ms
 }
 
 @Entity('temporadas')
@@ -98,5 +114,5 @@ export class Resultado {
 }
 
 export const ALL_ENTITIES = [
-  Usuario, Temporada, Competencia, Patinadora, Inscripcion, ProgramaPlaneado, ElementoPlaneado, Resultado,
+  Usuario, Temporada, Competencia, Patinadora, Inscripcion, ProgramaPlaneado, ElementoPlaneado, Resultado, Sesion, IntentoLogin,
 ];

@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { mkdirSync } from 'fs';
 import { dirname } from 'path';
 import { AdminGuard, AuthController, SeedService } from './auth/auth';
+import { CsrfGuard } from './auth/csrf';
 import { ALL_ENTITIES } from './entities';
 import { ApiController, DashboardController } from './admin/misc.controllers';
 import { TemporadasController } from './admin/temporadas.controller';
@@ -48,6 +49,7 @@ function dbConfig(): any {
     InscripcionesController, ProgramasPlaneadosController, ElementosPlaneadosController,
     ResultadosController,
   ],
-  providers: [SeedService, { provide: APP_GUARD, useClass: AdminGuard }],
+  // Orden: primero autenticación, luego CSRF.
+  providers: [SeedService, { provide: APP_GUARD, useClass: AdminGuard }, { provide: APP_GUARD, useClass: CsrfGuard }],
 })
 export class AppModule {}
