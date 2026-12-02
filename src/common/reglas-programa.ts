@@ -4,6 +4,9 @@ import { esAxel, letraSalto, rotaciones, saltosDe, validarRepeticiones } from '.
  * Estructura del programa planeado — Mujeres SENIOR, temporada 2026/27.
  * FUENTE: ISU Technical Panel Handbook Single Skating 2026-2027 (15-jul-2026), «Jump Elements» (pág. 27-29, 32-33),
  * «Spins» (pág. 14-15), «Step Sequence» (pág. 8), «Choreographic Sequence/Spin» (pág. 12-13) y ISU Communication 2786.
+ * NOTA: dos reglas del corto son INTERPRETACIONES del texto del handbook, confirmadas por la titular del proyecto (2-dic-2026):
+ * (1) sin saltos cuádruples en el corto femenino («any triple jump» / combinaciones doble+triple o dos triples) y
+ * (2) sin combinación de giro con entrada volante (FCCoSp) en el corto («except flying spins, spins cannot be commenced with a jump»).
  * Las reglas se aplican al PLAN: `errores` = el plan incumple una regla (no puede ser válido);
  * `faltantes` = al plan aún le falta algo obligatorio (sigue incompleto).
  */
