@@ -32,18 +32,21 @@ export const OTROS_BASE: Record<string, { tipo: string; base: number }> = {
   ChSq1: { tipo: 'SecuenciaCoreografica', base: 3.0 },
 };
 
+/** `in` recorre el prototipo (`constructor`, `__proto__`…): solo valen las claves propias del catálogo. */
+const propio = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+
 /** Calcula tipo y valor base a partir del código (ej. 3Lz+3T = 10.10). Devuelve null si el código no es válido. */
 export function resolverElemento(codigo: string): { tipo: string; base: number } | null {
   const partes = codigo.split('+');
   if (partes.length > 1) {
     let total = 0;
     for (const p of partes) {
-      if (!(p in SALTOS_BASE)) return null;
+      if (!propio(SALTOS_BASE, p)) return null;
       total += SALTOS_BASE[p];
     }
     return { tipo: 'Salto', base: Math.round(total * 100) / 100 };
   }
-  if (codigo in SALTOS_BASE) return { tipo: 'Salto', base: SALTOS_BASE[codigo] };
-  if (codigo in OTROS_BASE) return OTROS_BASE[codigo];
+  if (propio(SALTOS_BASE, codigo)) return { tipo: 'Salto', base: SALTOS_BASE[codigo] };
+  if (propio(OTROS_BASE, codigo)) return OTROS_BASE[codigo];
   return null;
 }

@@ -64,6 +64,15 @@ Con **SQL Server** (docker):
 docker compose up --build
 ```
 
+Pruebas unitarias (validadores, catálogo ISU, CSV) y comprobación de tipos:
+
+```bash
+npm test
+npm run typecheck
+```
+
+CI (GitHub Actions, `.github/workflows/ci.yml`): typecheck, pruebas unitarias, build y smoke test contra un servidor real con SQLite en cada push y PR.
+
 Pruebas de humo (con el servidor levantado):
 
 ```bash

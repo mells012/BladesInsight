@@ -7,7 +7,9 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "start:dev": "ts-node src/main.ts",
-    "dev:sqlite": "DB_TYPE=sqlite ts-node src/main.ts"
+    "dev:sqlite": "DB_TYPE=sqlite ts-node src/main.ts",
+    "test": "TS_NODE_PROJECT=tsconfig.test.json node --require ts-node/register --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.0",

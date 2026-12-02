@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck (src + test)
+        run: npm run typecheck
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Smoke test (servidor real, SQLite)
+        run: |
+          DB_TYPE=sqlite PORT=3111 npm run start:dev > server.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3111/login && break; sleep 1; done
+          BASE=http://localhost:3111 ./scripts/smoke.sh
+      - name: Log del servidor si falla
+        if: failure()
+        run: cat server.log || true
