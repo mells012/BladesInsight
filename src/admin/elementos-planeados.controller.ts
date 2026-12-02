@@ -62,7 +62,7 @@ export class ElementosPlaneadosController extends CrudController {
       { name: 'orden', label: 'Orden en el programa', type: 'number', required: true, value: this.v(e, b, 'orden') },
       { name: 'codigo', label: 'Código del elemento', type: 'text', required: true, value: this.v(e, b, 'codigo'),
         hint: 'Ej.: 3Lz+3T, 2A, FCSp4, StSq3, CCoSp4V, ChSq1. El tipo y el valor base los calcula el servidor (ISU Communication 2786).' },
-      { name: 'segundaMitad', label: 'Segunda mitad (bonus ×1.1, solo salto en programa libre)', type: 'checkbox',
+      { name: 'segundaMitad', label: 'Segunda mitad (bonus ×1.1 al valor base del salto; corto: solo el último salto, libre: los tres últimos)', type: 'checkbox',
         value: b ? b.segundaMitad === 'on' : (e?.segundaMitad ?? false) },
     ];
   }
@@ -86,7 +86,6 @@ export class ElementosPlaneadosController extends CrudController {
     const orden = Number(str(body.orden));
     if (!Number.isInteger(orden) || orden < 1 || orden > 12) errors.orden = 'El orden debe ser un entero entre 1 y 12.';
     const segunda = body.segundaMitad === 'on';
-    if (segunda && prog && prog.tipoPrograma !== 'Libre') errors.segundaMitad = 'El bonus de segunda mitad solo aplica al programa libre.';
     if (segunda && info && info.tipo !== 'Salto') errors.segundaMitad = 'El bonus de segunda mitad solo aplica a saltos.';
 
     if (prog && !errors.orden) {
@@ -100,8 +99,8 @@ export class ElementosPlaneadosController extends CrudController {
     if (info && prog && !errors.codigo) {
       const otros = (await this.repo.find({ where: { programaPlaneadoId: prog.id } })).filter((o) => o.id !== id);
       const antes = analizarPrograma(prog.tipoPrograma, otros).errores;
-      const nuevos = analizarPrograma(prog.tipoPrograma, [...otros, { codigo, tipo: info.tipo }]).errores.filter((e) => !antes.includes(e));
-      if (nuevos.length) errors.codigo = nuevos[0];
+      const nuevos = analizarPrograma(prog.tipoPrograma, [...otros, { codigo, tipo: info.tipo, orden, segundaMitad: segunda }]).errores.filter((e) => !antes.includes(e));
+      if (nuevos.length) { if (/bonus/i.test(nuevos[0])) errors.segundaMitad = nuevos[0]; else errors.codigo = nuevos[0]; }
     }
     if (Object.keys(errors).length) throw new FormError(errors);
     await this.repo.save({

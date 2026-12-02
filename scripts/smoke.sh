@@ -28,7 +28,7 @@ check "FK de otro país rechazada" "no pertenece al país" "$(curl -s -b $J -d "
 check "elemento: valorBase del cliente ignorado" 302 "$(code -b $J -d "_csrf=$T" -d 'programaPlaneadoId=1&orden=2&codigo=3Lz%2B3T&valorBase=99' $B/admin/elementos-planeados)"
 check "valor base calculado en servidor (10.10)" "10.10" "$(curl -s -b $J $B/admin/elementos-planeados)"
 check "código de elemento desconocido" "no reconocido" "$(curl -s -b $J -d "_csrf=$T" -d 'programaPlaneadoId=1&orden=3&codigo=9Z' $B/admin/elementos-planeados)"
-check "bonus 2ª mitad solo en libre" "solo aplica" "$(curl -s -b $J -d "_csrf=$T" -d 'programaPlaneadoId=1&orden=4&codigo=3F&segundaMitad=on' $B/admin/elementos-planeados)"
+check "bonus 2ª mitad solo para saltos" "solo aplica" "$(curl -s -b $J -d "_csrf=$T" -d 'programaPlaneadoId=1&orden=4&codigo=FCSp3&segundaMitad=on' $B/admin/elementos-planeados)"
 
 # --- Resultados históricos ---
 check "crear competencia pasada" 302 "$(code -b $J -d "_csrf=$T" -d 'nombre=Mundial 2026&tipo=Mundial&sede=Boston&fechaInicio=2026-03-25&fechaFin=2026-03-29&temporadaId=1' $B/admin/competencias)"
@@ -83,6 +83,13 @@ check "API programa: validación indica lo que falta" 'Faltan 2 elemento(s) de s
 check "API programa: validación sin errores" '"errores":[]' "$(curl -s -b $J $B/admin/api/programas-planeados/2)"
 check "API programa corto: falta el giro en una posición" 'Falta el giro en una posición' "$(curl -s -b $J $B/admin/api/programas-planeados/1)"
 check "API estimación: indica si el plan está completo" '"completo":false' "$(curl -s -b $J "$B/admin/api/estimacion?programaPlaneadoId=1")"
+# Bonus ×1.1 de segunda mitad (Rule 353 1.h.iii): corto = último salto; libre = los tres últimos
+check "bonus en el corto: último salto marcado aceptado" 302 "$(E_ 'programaPlaneadoId=1&orden=4&codigo=3F&segundaMitad=on')"
+check "bonus en el corto: un segundo salto marcado rechazado" "último elemento de salto" "$(E2 'programaPlaneadoId=1&orden=6&codigo=2A&segundaMitad=on')"
+check "bonus: el valor base del corto lo incluye (10.10 + 5.30×1.1 = 15.93 + giro 3.80)" '"valorBaseTotal":19.73' "$(curl -s -b $J $B/admin/api/programas-planeados/1)"
+check "bonus en el libre: salto marcado aceptado" 302 "$(E_ 'programaPlaneadoId=2&orden=6&codigo=3F&segundaMitad=on')"
+check "bonus: un salto sin bonus después de uno con bonus rechazado" "últimos elementos de salto del programa" "$(E2 'programaPlaneadoId=2&orden=7&codigo=3S')"
+check "bonus: el valor base del libre lo incluye (14+5.90+4.72+3.50+7.50 + 5.30×1.1)" '"valorBaseTotal":41.45' "$(curl -s -b $J $B/admin/api/programas-planeados/2)"
 check "API catálogo cita la 2786" '"comunicacion":2786' "$(curl -s -b $J $B/admin/api/catalogo)"
 check "API catálogo: CCoSp4 = 4.2" '"codigo":"CCoSp4","tipo":"Giro","base":4.2' "$(curl -s -b $J $B/admin/api/catalogo)"
 check "API valor-base StSq4 = 4.1" '"base":4.1' "$(curl -s -b $J "$B/admin/api/valor-base?codigo=StSq4")"

@@ -108,7 +108,7 @@ export class ApiController {
       id: prog.id, tipoPrograma: prog.tipoPrograma, temporada: prog.temporada.nombre,
       patinadora: { id: prog.patinadora.id, isuId: prog.patinadora.isuId },
       elementos: els.map((e) => ({ orden: e.orden, codigo: e.codigo, tipo: e.tipo, valorBase: e.valorBase, segundaMitad: e.segundaMitad })),
-      valorBaseTotal: valorBasePrograma(els),
+      valorBaseTotal: valorBasePrograma(els, prog.tipoPrograma),
       // Cumplimiento de la estructura del programa (Mujeres Senior 2026/27): errores = reglas incumplidas; faltantes = lo que aún falta.
       validacion: analizarPrograma(prog.tipoPrograma, els),
     };
@@ -154,7 +154,7 @@ export class ApiController {
     const est = estimar(hist);
     if (!est) return fail(422, 'Sin resultados históricos de este segmento: no hay base para estimar.');
     const planEls = await this.el.find({ where: { programaPlaneadoId: prog.id } });
-    const base = valorBasePrograma(planEls);
+    const base = valorBasePrograma(planEls, prog.tipoPrograma);
     const completo = analizarPrograma(prog.tipoPrograma, planEls).completo;
     return {
       programaPlaneadoId: prog.id, tipoPrograma: prog.tipoPrograma,

@@ -158,6 +158,38 @@ describe('programa LIBRE — Senior (TPH 2026/27, pág. 8, 12-13, 14-15, 27-29, 
   });
 });
 
+/** Plan con orden (posición) y marca de segunda mitad, como lo guarda la base de datos. */
+const conBonus = (...items: [string, boolean][]): ElementoPlan[] =>
+  items.map(([codigo, segundaMitad], i) => ({ codigo, tipo: resolverElemento(codigo)!.tipo, orden: i + 1, segundaMitad }));
+
+describe('bonus ×1.1 de segunda mitad (ISU Sports Rules 2026, Rule 353 1.h.iii)', () => {
+  it('corto: solo el último elemento de salto', () => {
+    const ok = analizarPrograma('Corto', conBonus(['2A', false], ['3Lz', false], ['3F+3T', true]));
+    assert.deepEqual(ok.errores, []);
+    conMensaje(analizarPrograma('Corto', conBonus(['2A', false], ['3Lz', true], ['3F+3T', true])), /último elemento de salto del programa corto/);
+  });
+  it('libre: como máximo los tres últimos elementos de salto', () => {
+    const base = ['4T', '3A', '3Lz+3T', '3F', '3S+2T', '3Lo'];
+    const tres = analizarPrograma('Libre', conBonus(...base.map((c, i): [string, boolean] => [c, i >= 3])));
+    assert.ok(!tres.errores.some((e) => /bonus/.test(e)), JSON.stringify(tres.errores));
+    const cuatro = analizarPrograma('Libre', conBonus(...base.map((c, i): [string, boolean] => [c, i >= 2])));
+    conMensaje(cuatro, /los 3 últimos elementos de salto del programa libre/);
+  });
+  it('los saltos con bonus deben ser los últimos: ningún salto sin bonus después de uno con bonus', () => {
+    conMensaje(analizarPrograma('Libre', conBonus(['4T', false], ['3A', true], ['3F', false])), /últimos elementos de salto del programa/);
+    assert.ok(!analizarPrograma('Libre', conBonus(['4T', false], ['3A', true], ['3F', true])).errores.some((e) => /bonus/.test(e)));
+  });
+  it('el orden lo da `orden`, no la posición en la lista', () => {
+    const items = conBonus(['4T', false], ['3A', true], ['3F', true]).reverse();
+    assert.ok(!analizarPrograma('Libre', items).errores.some((e) => /bonus/.test(e)));
+  });
+  it('los giros y secuencias no llevan bonus', () => {
+    const items = conBonus(['4T', false], ['FCSp4', true]);
+    conMensaje(analizarPrograma('Libre', items), /solo aplica a elementos de salto/);
+  });
+  it('sin marcas, no hay nada que validar', () => assert.ok(!analizarPrograma('Libre', conBonus(['4T', false], ['3A', false])).errores.some((e) => /bonus/.test(e))));
+});
+
 describe('otros', () => {
   it('ChSp1 existe en el catálogo (3.50, giro) — SOV 2786 pág. 14', () => assert.deepEqual(resolverElemento('ChSp1'), { tipo: 'Giro', base: 3.5 }));
   it('tipo de programa desconocido: sin reglas', () => assert.deepEqual(analizarPrograma('X', plan('3Lz')), { errores: [], faltantes: [], completo: true }));

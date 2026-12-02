@@ -1,4 +1,5 @@
 import { rotaciones, saltosDe } from './isu-sov';
+import { TOPE_BONUS } from './reglas-programa';
 import { redondear2 } from './validators';
 
 export interface FilaResultado { tes: number; pcs: number; deducciones: number; total: number }
@@ -20,19 +21,23 @@ export function resumir(filas: FilaResultado[]): ResumenSegmento | null {
 }
 
 export const BONUS_SEGUNDA_MITAD = 1.1;
-/** «+REP» (ISU 2786): el segundo de dos saltos repetidos, ambos individuales, vale el 80 % de su valor. */
+/** «+REP» (ISU 2786 / TPH): el segundo de dos saltos repetidos, ambos individuales, vale el 80 % de su valor. */
 export const FACTOR_REPETICION = 0.8;
 
 export interface ElementoValorable { codigo?: string; orden?: number; valorBase: number; segundaMitad: boolean }
 
 /**
  * Valor base total del programa (TES esperado sin GOE): suma de valores base con
- *  · ×1.1 en saltos de segunda mitad (bonus; regla del programa libre, NO figura en la Communication 2786), y
+ *  · ×1.1 en saltos de segunda mitad (ISU Sports Rules 2026, Rule 353 1.h.iii; al valor base, no al GOE). Con `tipoPrograma`
+ *    solo reciben el bonus los ÚLTIMOS marcados: 1 en el corto, 3 en el libre (como hace el panel técnico), y
  *  · ×0.8 (+REP) en el segundo de dos saltos triples/cuádruples/quíntuples repetidos si ambos son individuales.
- * Cada elemento se redondea a 2 decimales antes de sumar. Con `codigo` y `orden` se detecta la repetición.
+ * Cada valor se redondea a 2 decimales en cada paso. Con `codigo` y `orden` se detecta la repetición.
  */
-export function valorBasePrograma(elementos: ElementoValorable[]): number {
+export function valorBasePrograma(elementos: ElementoValorable[], tipoPrograma?: string): number {
   const ordenados = [...elementos].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+  const tope = TOPE_BONUS[tipoPrograma as 'Corto' | 'Libre'];
+  const esSaltoPlan = (e: ElementoValorable) => e.codigo === undefined || saltosDe(e.codigo).length > 0;
+  const conBonus = tope === undefined ? null : new Set(ordenados.filter((e) => e.segundaMitad && esSaltoPlan(e)).slice(-tope));
   // Saltos individuales (sin «+») con 3 o más rotaciones ya vistos: el segundo recibe +REP.
   const vistos = new Set<string>();
   // Un salto que aparece también dentro de una combinación NO cumple «ambas ejecuciones individuales».
@@ -42,10 +47,10 @@ export function valorBasePrograma(elementos: ElementoValorable[]): number {
   for (const e of ordenados) {
     let v = e.valorBase;
     if (e.codigo && !e.codigo.includes('+') && rotaciones(e.codigo) >= 3 && !enCombinacion.has(e.codigo)) {
-      if (vistos.has(e.codigo)) v *= FACTOR_REPETICION;
+      if (vistos.has(e.codigo)) v = redondear2(v * FACTOR_REPETICION);
       vistos.add(e.codigo);
     }
-    if (e.segundaMitad) v *= BONUS_SEGUNDA_MITAD;
+    if (conBonus ? conBonus.has(e) : e.segundaMitad) v = redondear2(v * BONUS_SEGUNDA_MITAD);
     total += redondear2(v);
   }
   return redondear2(total);

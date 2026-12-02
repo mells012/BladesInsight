@@ -11,7 +11,11 @@ export const MAX_ELEMENTOS = { Corto: 7, Libre: 11 } as const; // libre: 6 salto
 export const SALTOS_LIBRE = 6;
 export const MAX_GIROS_LIBRE = 3;
 
-export interface ElementoPlan { codigo: string; tipo: string }
+/** `orden` y `segundaMitad` permiten validar el bonus ×1.1 (opcionales: sin ellos solo se validan las reglas de estructura). */
+export interface ElementoPlan { codigo: string; tipo: string; orden?: number; segundaMitad?: boolean }
+
+/** ISU Sports Rules 2026, Rule 353 1.h.iii: elementos de salto que reciben el ×1.1 (los ÚLTIMOS de la segunda mitad). */
+export const TOPE_BONUS = { Corto: 1, Libre: 3 } as const;
 export interface Analisis { errores: string[]; faltantes: string[]; completo: boolean }
 
 type ClaseSalto = 'solo' | 'combinacion' | 'secuencia';
@@ -106,7 +110,10 @@ export function analizarPrograma(tipoPrograma: string, elementos: ElementoPlan[]
     if (!pasos) falta('Falta la secuencia de pasos.');
     if (coreoSq) err('La secuencia coreográfica no forma parte del programa corto.');
     if (familias.includes('ChSp')) err('El giro coreográfico no forma parte del programa corto.');
-  } else if (tipoPrograma === 'Libre') {
+  }
+  validarBonus(tipoPrograma, elementos, err);
+
+  if (tipoPrograma === 'Libre') {
     // ---- Saltos: 6 elementos, uno tipo Axel; combinaciones/secuencias limitadas
     if (saltos.length > SALTOS_LIBRE) err(`El programa libre lleva ${SALTOS_LIBRE} elementos de salto (ISU TPH 2026/27).`);
     if (secuencias.length > 1) err('Solo se permite una secuencia de saltos en el programa libre.');
@@ -144,4 +151,23 @@ export function analizarPrograma(tipoPrograma: string, elementos: ElementoPlan[]
     if (!coreoSq) falta('Falta la secuencia coreográfica (ChSq1).');
   }
   return { errores, faltantes, completo: errores.length === 0 && faltantes.length === 0 };
+}
+
+/**
+ * Bonus ×1.1 de segunda mitad (ISU Sports Rules 2026, Rule 353 1.h.iii): se aplica al valor base de saltos iniciados en la
+ * segunda mitad; solo cuenta el ÚLTIMO elemento de salto en el corto y los TRES últimos en el libre. En el plan, los saltos
+ * marcados deben ser, por tanto, los últimos del programa (sin un salto sin bonus después de uno con bonus) y no pasar del tope.
+ */
+function validarBonus(tipoPrograma: string, elementos: ElementoPlan[], err: (m: string) => void) {
+  const marcados = elementos.filter((e) => e.segundaMitad);
+  if (!marcados.length) return;
+  if (marcados.some((e) => e.tipo !== 'Salto')) err('El bonus ×1.1 de segunda mitad solo aplica a elementos de salto.');
+  const tope = TOPE_BONUS[tipoPrograma as 'Corto' | 'Libre'];
+  if (tope === undefined) return;
+  const saltos = elementos.filter((e) => e.tipo === 'Salto').sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+  if (saltos.filter((e) => e.segundaMitad).length > tope)
+    err(`El bonus ×1.1 de segunda mitad solo cuenta para ${tope === 1 ? 'el último elemento de salto' : `los ${tope} últimos elementos de salto`} del programa ${tipoPrograma === 'Corto' ? 'corto' : 'libre'} (Rule 353, 1.h.iii).`);
+  const primero = saltos.findIndex((e) => e.segundaMitad);
+  if (primero >= 0 && saltos.slice(primero).some((e) => !e.segundaMitad))
+    err('El bonus ×1.1 de segunda mitad debe aplicarse a los últimos elementos de salto del programa: no puede haber un salto sin bonus después de uno con bonus.');
 }

@@ -29,6 +29,20 @@ describe('valorBasePrograma', () => {
     const e = (orden: number, codigo: string, valorBase: number) => ({ orden, codigo, valorBase, segundaMitad: false });
     assert.equal(valorBasePrograma([e(1, '3Lz', 5.9), e(2, '3Lz+3T', 10.1)]), 16.0);
   });
+  it('con tipo de programa solo reciben el bonus los últimos marcados (corto 1, libre 3)', () => {
+    const e = (orden: number, codigo: string, valorBase: number, segundaMitad: boolean) => ({ orden, codigo, valorBase, segundaMitad });
+    const saltos = [e(1, '3T', 4.2, true), e(2, '3S', 4.3, true), e(3, '3Lo', 4.9, true), e(4, '3F', 5.3, true), e(5, '3A', 8.0, false)];
+    // libre: solo los 3 últimos marcados (orden 2, 3, 4) → 4.20 + 4.73 + 5.39 + 5.83 + 8.00
+    assert.equal(valorBasePrograma(saltos, 'Libre'), 28.15);
+    // corto: solo el último marcado (orden 4) → 4.20 + 4.30 + 4.90 + 5.83 + 8.00
+    assert.equal(valorBasePrograma(saltos, 'Corto'), 27.23);
+    // sin tipo de programa: se respetan todas las marcas (comportamiento anterior)
+    assert.equal(valorBasePrograma(saltos), 4.62 + 4.73 + 5.39 + 5.83 + 8.0);
+  });
+  it('el bonus no se aplica a un giro marcado por error cuando se conoce el programa', () => {
+    const e = (orden: number, codigo: string, valorBase: number, segundaMitad: boolean) => ({ orden, codigo, valorBase, segundaMitad });
+    assert.equal(valorBasePrograma([e(1, '3Lz', 5.9, true), e(2, 'FCSp4', 3.8, true)], 'Libre'), 6.49 + 3.8);
+  });
   it('+REP no aplica a dobles y se combina con el bonus de segunda mitad', () => {
     const e = (orden: number, codigo: string, valorBase: number, segundaMitad = false) => ({ orden, codigo, valorBase, segundaMitad });
     assert.equal(valorBasePrograma([e(1, '2A', 3.3), e(2, '2A', 3.3)]), 6.6);
