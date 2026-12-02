@@ -99,6 +99,22 @@ Pruebas de humo (con el servidor levantado):
 ./scripts/smoke.sh
 ```
 
+## Base de datos y migraciones
+
+El esquema lo gestionan **migraciones** de TypeORM (`src/migrations/`), no `synchronize`. Se aplican solas al arrancar (`migrationsRun`), así que un despliegue siempre deja la base al día. La migración inicial es idempotente: una base creada por versiones anteriores (con `synchronize`) conserva sus datos y solo recibe las tablas que le faltaban (`resultados`, `sesiones`, `login_intentos`).
+
+Al cambiar una entidad:
+
+```bash
+DB_TYPE=sqlite npm run migration:generate -- src/migrations/NombreDelCambio   # genera el diff contra una base al día
+# 1) mueva/ajuste el archivo generado y agréguelo al final de MIGRATIONS (src/migrations/index.ts)
+# 2) revise el SQL: debe funcionar en SQL Server, PostgreSQL y SQLite
+npm run migration:show      # estado
+npm run migration:revert    # deshace la última
+```
+
+La prueba `test/migraciones.test.ts` falla si las entidades y las migraciones difieren (en CI contra SQLite **y** PostgreSQL), de modo que no se puede olvidar una migración. El CI también ejecuta el smoke test contra PostgreSQL. SQL Server no se prueba en CI: la migración usa la API de esquema de TypeORM (no SQL a mano) para mantenerla portable, pero conviene verificarla con `docker compose up` antes de un despliegue ahí.
+
 ## Despliegue en Render
 
 `render.yaml` define el servicio web (Docker) y una base PostgreSQL gratuita, con variables de producción ya configuradas (`NODE_ENV`, `DB_TYPE=postgres`, `DATABASE_URL`, `JWT_SECRET` y `ADMIN_PASSWORD` generados). Pasos: Render > New > Blueprint > elegir este repositorio > Apply. La contraseña inicial del admin se consulta en Render > Environment.
@@ -127,5 +143,4 @@ scripts/smoke.sh  Pruebas de humo
 ## Notas
 
 - Aún sin auditoría de cambios (quién modificó qué) ni gestión de usuarios (cambio de contraseña, más administradores).
-- `synchronize` de TypeORM crea las tablas al arrancar (apto para el alcance del curso; para producción real use migraciones).
 - El catálogo de valores base (`catalogos.ts`) es configurable: verifique los valores contra la última Comunicación ISU vigente.

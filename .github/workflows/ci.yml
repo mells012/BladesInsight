@@ -10,6 +10,15 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: bi_ci }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PG_URL: postgres://postgres:ci@localhost:5432/bi_ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,8 +28,10 @@ jobs:
       - run: npm ci
       - name: Typecheck (src + test)
         run: npm run typecheck
-      - name: Pruebas unitarias
+      - name: Pruebas unitarias (migraciones en SQLite)
         run: npm test
+      - name: Migraciones en PostgreSQL (esquema = entidades, sin deriva)
+        run: TEST_DB_TYPE=postgres DATABASE_URL=$PG_URL npm test
       - name: Build
         run: npm run build
       - name: Smoke test (servidor real, SQLite)
@@ -28,6 +39,11 @@ jobs:
           DB_TYPE=sqlite PORT=3111 npm run start:dev > server.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3111/login && break; sleep 1; done
           BASE=http://localhost:3111 ./scripts/smoke.sh
-      - name: Log del servidor si falla
+      - name: Smoke test (servidor real, PostgreSQL)
+        run: |
+          DB_TYPE=postgres DATABASE_URL=$PG_URL PORT=3112 npm run start:dev > server-pg.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3112/login && break; sleep 1; done
+          BASE=http://localhost:3112 ./scripts/smoke.sh
+      - name: Logs de los servidores si falla
         if: failure()
-        run: cat server.log || true
+        run: cat server.log server-pg.log || true
