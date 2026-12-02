@@ -3,8 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PAISES, TIPOS_PROGRAMA } from '../common/catalogos';
 import { CrudController, Field } from '../common/crud.controller';
+import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseId, str } from '../common/validators';
-import { Patinadora, ProgramaPlaneado, Temporada } from '../entities';
+import { ElementoPlaneado, Patinadora, ProgramaPlaneado, Temporada } from '../entities';
 
 @Controller('admin/programas-planeados')
 export class ProgramasPlaneadosController extends CrudController {
@@ -23,16 +24,24 @@ export class ProgramasPlaneadosController extends CrudController {
     @InjectRepository(Temporada) private temporadas: Repository<Temporada>,
   ) { super(); }
 
-  async rows() {
-    const r = await this.repo.find({ relations: { patinadora: true, temporada: true }, order: { id: 'DESC' } });
-    const counts = await this.repo.query(
-      'SELECT programa_planeado_id AS id, COUNT(*) AS n FROM elementos_planeados GROUP BY programa_planeado_id',
-    );
+  async rows(l: ListaQuery) {
+    const qb = this.repo.createQueryBuilder('pp')
+      .leftJoinAndSelect('pp.patinadora', 'patinadora').leftJoinAndSelect('pp.temporada', 'temporada').orderBy('pp.id', 'DESC');
+    const { rows, total } = await consultarPagina(
+      aplicarBusqueda(qb, ['patinadora.nombre', 'patinadora.apellido', 'temporada.nombre', 'pp.tipoPrograma'], l.q), l);
+    // Conteo de elementos solo de los programas de esta página.
+    const ids = rows.map((r) => r.id);
+    const counts = ids.length
+      ? await this.repo.manager.createQueryBuilder().select('e.programaPlaneadoId', 'id').addSelect('COUNT(*)', 'n')
+        .from(ElementoPlaneado, 'e').where('e.programaPlaneadoId IN (:...ids)', { ids }).groupBy('e.programaPlaneadoId').getRawMany()
+      : [];
     const byId = new Map<number, number>(counts.map((c: any) => [Number(c.id), Number(c.n)]));
-    return r.map((p) => ({
-      id: p.id, patinadora: `${p.patinadora.apellido}, ${p.patinadora.nombre}`, temporada: p.temporada.nombre,
-      tipoPrograma: p.tipoPrograma, elementos: byId.get(p.id) ?? 0,
-    }));
+    return {
+      total, rows: rows.map((p) => ({
+        id: p.id, patinadora: `${p.patinadora.apellido}, ${p.patinadora.nombre}`, temporada: p.temporada.nombre,
+        tipoPrograma: p.tipoPrograma, elementos: byId.get(p.id) ?? 0,
+      })),
+    };
   }
   find(id: number) { return this.repo.findOne({ where: { id }, relations: { patinadora: true } }); }
   remove(id: number) { return this.repo.delete(id).then(() => undefined); }

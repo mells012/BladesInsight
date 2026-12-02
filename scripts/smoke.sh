@@ -59,6 +59,33 @@ check "estimación: solo inscritas" 422 "$(code -b $J "$B/admin/api/estimacion?p
 check "inscribir en la competencia" 302 "$(code -b $J -d "_csrf=$T" -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1' $B/admin/inscripciones)"
 check "estimación inscrita: sin historial previo a la competencia (sin mirar al futuro)" "Sin resultados" "$(curl -s -b $J "$B/admin/api/estimacion?programaPlaneadoId=1&competenciaId=1")"
 
+# --- Paginación y búsqueda (30 patinadoras de relleno + Ana Test = 31) ---
+for i in $(seq 10 39); do L2=$(echo $i | tr 0-9 a-j); code -b $J -d "_csrf=$T" -d "nombre=Bulk$L2&apellido=Zeta$L2&pais=JPN&fechaNacimiento=2004-05-01&isuId=ISU-9000$i&activa=on" $B/admin/patinadoras >/dev/null; done
+L() { curl -s -b $J "$B/admin/$1"; }
+check "paginación: primera página (10 de 31)" "Mostrando 1–10 de 31" "$(L 'patinadoras?size=10')"
+check "paginación: segunda página" "Mostrando 11–20 de 31" "$(L 'patinadoras?size=10&page=2')"
+check "paginación: última página parcial" "Mostrando 31–31 de 31" "$(L 'patinadoras?size=10&page=4')"
+check "paginación: página fuera de rango redirige a la última" 302 "$(code -b $J "$B/admin/patinadoras?size=10&page=99")"
+check "paginación: tamaño inválido usa el defecto (25)" "Mostrando 1–25 de 31" "$(L 'patinadoras?size=100000')"
+check "paginación: filas por página respetadas" 10 "$(L 'patinadoras?size=10' | grep -c 'Eliminar</button>')"
+check "paginación: enlace Siguiente conserva size" 'size&#x3D;10&amp;page&#x3D;2" rel="next"' "$(L 'patinadoras?size=10')"
+check "búsqueda por nombre" "Mostrando 1–1 de 1" "$(L 'patinadoras?q=bulkcf')"
+check "búsqueda por código ISU" "Zetacf" "$(L 'patinadoras?q=ISU-900025')"
+check "búsqueda sin distinguir mayúsculas" "Mostrando 1–1 de 1" "$(L 'patinadoras?q=BULKCF')"
+check "búsqueda por varias palabras (AND entre campos)" "Mostrando 1–1 de 1" "$(L 'patinadoras?q=bulkda+zetada')"
+check "búsqueda por nombre de país" "de 30" "$(L 'patinadoras?q=jap%C3%B3n')"
+check "búsqueda + paginación" "Mostrando 11–20 de 30" "$(L 'patinadoras?q=jap%C3%B3n&size=10&page=2')"
+check "búsqueda sin resultados" "Sin resultados para" "$(L 'patinadoras?q=noexiste')"
+check "comodín % se busca literal" "Sin resultados para" "$(L 'patinadoras?q=%25')"
+check "búsqueda con comilla no rompe (SQL)" "Sin resultados para" "$(L "patinadoras?q=o'%3B+DROP+TABLE+patinadoras--")"
+check "búsqueda escapa HTML (XSS)" "&lt;script&gt;" "$(L 'patinadoras?q=%3Cscript%3Ealert(1)%3C/script%3E')"
+check "tras las pruebas la tabla sigue íntegra" "de 31" "$(L 'patinadoras')"
+check "listado con joins: resultados paginado" "Mostrando 1–2 de 2" "$(L 'resultados?size=10')"
+check "listado con joins: buscar por competencia" "Mostrando 1–2 de 2" "$(L 'resultados?q=mundial')"
+for r in temporadas competencias inscripciones programas-planeados elementos-planeados; do
+  check "listado $r responde" 200 "$(code -b $J "$B/admin/$r?q=x&size=10&page=1")"
+done
+
 # --- Seguridad ---
 check "POST sin token CSRF rechazado" 403 "$(code -b $J -d 'nombre=2027/28&fechaInicio=2027-07-01&fechaFin=2028-06-30' $B/admin/temporadas)"
 check "POST con token CSRF falso rechazado" 403 "$(code -b $J -d '_csrf=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&nombre=2027/28&fechaInicio=2027-07-01&fechaFin=2028-06-30' $B/admin/temporadas)"

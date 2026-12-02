@@ -7,6 +7,15 @@
 </div>
 {{#if ok}}<p class="alert ok">{{ok}}</p>{{/if}}
 {{#if err}}<p class="alert err">{{err}}</p>{{/if}}
+<form class="search" method="get" action="{{base}}" role="search">
+  <input type="search" name="q" value="{{busqueda}}" placeholder="Buscar…" aria-label="Buscar" maxlength="100">
+  <label class="muted" for="size">Por página</label>
+  <select id="size" name="size" data-autosubmit>
+    {{#each tamanos}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}
+  </select>
+  <button class="btn" type="submit">Buscar</button>
+  {{#if busqueda}}<a class="btn ghost" href="{{base}}?size={{size}}">Limpiar</a>{{/if}}
+</form>
 <table>
   <thead><tr>{{#each columns}}<th>{{label}}</th>{{/each}}<th></th></tr></thead>
   <tbody>
@@ -22,7 +31,19 @@
       </td>
     </tr>
     {{else}}
-    <tr><td colspan="{{columns.length}}" class="muted">Sin registros todavía.</td></tr>
+    <tr><td colspan="{{columns.length}}" class="muted">{{#if busqueda}}Sin resultados para «{{busqueda}}».{{else}}Sin registros todavía.{{/if}}</td></tr>
     {{/each}}
   </tbody>
 </table>
+<div class="pager">
+  <span class="muted">{{#if total}}Mostrando {{from}}–{{to}} de {{total}}{{#if busqueda}} (filtrado){{/if}}{{else}}0 registros{{/if}}</span>
+  {{#if paginacion}}
+  <nav aria-label="Paginación">
+    {{#if paginacion.prev}}<a href="{{paginacion.prev}}" rel="prev">‹ Anterior</a>{{else}}<span class="off">‹ Anterior</span>{{/if}}
+    {{#each paginacion.paginas}}
+      {{#if gap}}<span class="gap">…</span>{{else}}<a href="{{href}}" {{#if actual}}class="current" aria-current="page"{{/if}}>{{n}}</a>{{/if}}
+    {{/each}}
+    {{#if paginacion.next}}<a href="{{paginacion.next}}" rel="next">Siguiente ›</a>{{else}}<span class="off">Siguiente ›</span>{{/if}}
+  </nav>
+  {{/if}}
+</div>

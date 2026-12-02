@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { PAISES, TIPOS_PROGRAMA } from '../common/catalogos';
 import { parseCsv, normalizarPrograma } from '../common/csv';
 import { CrudController, Field } from '../common/crud.controller';
+import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseId, str, validarPuntajes } from '../common/validators';
 import { Competencia, Patinadora, Resultado, Temporada } from '../entities';
 
@@ -33,16 +34,20 @@ export class ResultadosController extends CrudController {
     @InjectRepository(Temporada) private temporadas: Repository<Temporada>,
   ) { super(); }
 
-  async rows() {
-    const r = await this.repo.find({
-      relations: { competencia: { temporada: true }, patinadora: true },
-      order: { id: 'DESC' }, take: 500,
-    });
-    return r.map((x) => ({
-      id: x.id, temporada: x.competencia.temporada.nombre, competencia: x.competencia.nombre,
-      patinadora: `${x.patinadora.apellido}, ${x.patinadora.nombre}`, tipoPrograma: x.tipoPrograma,
-      tes: x.tes.toFixed(2), pcs: x.pcs.toFixed(2), deducciones: x.deducciones.toFixed(2), total: x.total.toFixed(2),
-    }));
+  async rows(l: ListaQuery) {
+    const qb = this.repo.createQueryBuilder('r')
+      .leftJoinAndSelect('r.competencia', 'competencia').leftJoinAndSelect('competencia.temporada', 'temporada')
+      .leftJoinAndSelect('r.patinadora', 'patinadora')
+      .orderBy('competencia.fechaInicio', 'DESC').addOrderBy('r.id', 'DESC');
+    const { rows, total } = await consultarPagina(
+      aplicarBusqueda(qb, ['competencia.nombre', 'temporada.nombre', 'patinadora.nombre', 'patinadora.apellido', 'r.tipoPrograma'], l.q), l);
+    return {
+      total, rows: rows.map((x) => ({
+        id: x.id, temporada: x.competencia.temporada.nombre, competencia: x.competencia.nombre,
+        patinadora: `${x.patinadora.apellido}, ${x.patinadora.nombre}`, tipoPrograma: x.tipoPrograma,
+        tes: x.tes.toFixed(2), pcs: x.pcs.toFixed(2), deducciones: x.deducciones.toFixed(2), total: x.total.toFixed(2),
+      })),
+    };
   }
   find(id: number) {
     return this.repo.findOne({ where: { id }, relations: { competencia: true, patinadora: true } });

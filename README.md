@@ -52,6 +52,14 @@ Ninguna FK se ingresa a mano. `public/admin.js` carga cada dropdown hijo desde l
 
 Al editar, las cascadas se precargan con la selección guardada.
 
+## Listados: paginación y búsqueda
+
+Todos los listados (`/admin/*`) paginan y filtran **en la base de datos**, no en memoria, así que siguen rápidos con muchos registros (`src/common/paginacion.ts`).
+
+- **Paginación:** `?page=N&size=10|25|50|100` (por defecto 25). Un tamaño o página inválidos se corrigen; una página fuera de rango redirige a la última.
+- **Búsqueda:** `?q=texto`. Sin distinguir mayúsculas; varias palabras deben aparecer todas (en cualquier columna: p. ej. `ana test` o `mundial libre`). Busca también en datos relacionados (competencia, temporada, patinadora) y, en patinadoras, por nombre de país. Los comodines `%` y `_` se buscan literalmente y todo va parametrizado.
+- El enlace de página conserva la búsqueda y el tamaño.
+
 ## API de lectura para el core
 
 Requiere sesión de admin (cookie), igual que el resto de `/admin/api/*`.

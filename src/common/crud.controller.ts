@@ -1,4 +1,5 @@
 import { Body, Get, Param, ParseIntPipe, Post, Query, Req, Res } from '@nestjs/common';
+import { ListaQuery, parseLista, TAMANOS, totalPaginas, ventanaPaginas } from './paginacion';
 import { FormError } from './validators';
 
 export interface Option { value: string | number; label: string; selected?: boolean }
@@ -28,7 +29,8 @@ export abstract class CrudController {
   abstract readonly columns: { key: string; label: string }[];
   /** Enlaces extra junto a «+ Nuevo» (p. ej. importación masiva). */
   readonly extraLinks: { href: string; label: string }[] = [];
-  abstract rows(): Promise<Record<string, any>[]>;
+  /** Una página de filas ya filtrada por la búsqueda (en base de datos) y el total que coincide. */
+  abstract rows(lista: ListaQuery): Promise<{ rows: Record<string, any>[]; total: number }>;
   abstract find(id: number): Promise<any | null>;
   abstract fields(entity: any | null, body: any | null): Promise<Field[]>;
   abstract save(id: number | null, body: any): Promise<void>;
@@ -38,13 +40,35 @@ export abstract class CrudController {
   protected v(e: any, b: any, name: string) { return b?.[name] ?? e?.[name] ?? ''; }
 
   @Get()
-  async index(@Req() req: any, @Res() res: any, @Query('ok') ok?: string, @Query('err') err?: string) {
-    const rows = await this.rows();
+  async index(
+    @Req() req: any, @Res() res: any, @Query('ok') ok?: string, @Query('err') err?: string,
+    @Query('q') q?: string, @Query('page') page?: string, @Query('size') size?: string,
+  ) {
+    const lista = parseLista({ q, page, size });
+    const { rows, total } = await this.rows(lista);
+    const paginas = totalPaginas(total, lista.size);
+    if (total > 0 && lista.page > paginas) return res.redirect(this.href(lista, paginas)); // página fuera de rango
+    const url = (p: number) => this.href(lista, p);
     res.render('list', {
       user: req.user, title: this.title, singular: this.singular, base: this.base,
       columns: this.columns, extraLinks: this.extraLinks, ok, err,
       rows: rows.map((r) => ({ id: r.id, cells: this.columns.map((c) => r[c.key]) })),
+      busqueda: lista.q, size: lista.size, tamanos: TAMANOS.map((t) => ({ value: t, selected: t === lista.size })),
+      total, from: total ? lista.skip + 1 : 0, to: Math.min(lista.skip + lista.size, total),
+      paginacion: paginas > 1 ? {
+        prev: lista.page > 1 ? url(lista.page - 1) : null, next: lista.page < paginas ? url(lista.page + 1) : null,
+        paginas: ventanaPaginas(lista.page, paginas).map((n) => (n === null ? { gap: true } : { n, href: url(n), actual: n === lista.page })),
+      } : null,
     });
+  }
+
+  /** URL del listado conservando búsqueda y tamaño. */
+  private href(l: ListaQuery, page: number) {
+    const p = new URLSearchParams();
+    if (l.q) p.set('q', l.q);
+    p.set('size', String(l.size));
+    if (page > 1) p.set('page', String(page));
+    return `${this.base}?${p}`;
   }
 
   @Get('nuevo')

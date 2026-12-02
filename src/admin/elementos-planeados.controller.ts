@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PAISES, resolverElemento } from '../common/catalogos';
 import { CrudController, Field } from '../common/crud.controller';
+import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseId, str } from '../common/validators';
 import { ElementoPlaneado, ProgramaPlaneado } from '../entities';
 
@@ -26,16 +27,19 @@ export class ElementosPlaneadosController extends CrudController {
     @InjectRepository(ProgramaPlaneado) private programas: Repository<ProgramaPlaneado>,
   ) { super(); }
 
-  async rows() {
-    const r = await this.repo.find({
-      relations: { programaPlaneado: { patinadora: true, temporada: true } },
-      order: { programaPlaneadoId: 'ASC', orden: 'ASC' },
-    });
-    return r.map((x) => ({
-      id: x.id, orden: x.orden, codigo: x.codigo, tipo: x.tipo, valorBase: x.valorBase.toFixed(2),
-      segunda: x.segundaMitad ? 'Sí' : 'No',
-      programa: `${x.programaPlaneado.patinadora.apellido} · ${x.programaPlaneado.temporada.nombre} · ${x.programaPlaneado.tipoPrograma}`,
-    }));
+  async rows(l: ListaQuery) {
+    const qb = this.repo.createQueryBuilder('e')
+      .leftJoinAndSelect('e.programaPlaneado', 'prog').leftJoinAndSelect('prog.patinadora', 'patinadora').leftJoinAndSelect('prog.temporada', 'temporada')
+      .orderBy('e.programaPlaneadoId', 'ASC').addOrderBy('e.orden', 'ASC');
+    const { rows, total } = await consultarPagina(
+      aplicarBusqueda(qb, ['e.codigo', 'e.tipo', 'patinadora.nombre', 'patinadora.apellido', 'temporada.nombre', 'prog.tipoPrograma'], l.q), l);
+    return {
+      total, rows: rows.map((x) => ({
+        id: x.id, orden: x.orden, codigo: x.codigo, tipo: x.tipo, valorBase: x.valorBase.toFixed(2),
+        segunda: x.segundaMitad ? 'Sí' : 'No',
+        programa: `${x.programaPlaneado.patinadora.apellido} · ${x.programaPlaneado.temporada.nombre} · ${x.programaPlaneado.tipoPrograma}`,
+      })),
+    };
   }
   find(id: number) {
     return this.repo.findOne({ where: { id }, relations: { programaPlaneado: { patinadora: true } } });
