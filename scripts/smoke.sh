@@ -35,5 +35,16 @@ check "resultado duplicado rechazado" "Ya existe un resultado" "$(curl -s -b $J 
 check "TES fuera de rango rechazado" "no puede superar" "$(curl -s -b $J -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Libre&tes=500&pcs=30' $B/admin/resultados)"
 check "importar CSV (nuevo + actualizado)" "1%20nuevos%2C%201%20actualizados" "$(curl -s -b $J -o /dev/null -w '%{redirect_url}' --data-urlencode $'csv=isu,temporada,competencia,segmento,tes,pcs,deducciones\nISU-123456,2025/26,Mundial 2026,Libre,80.5,70.25,1\nisu-123456,2025/26,Mundial 2026,SP,42.00,36.00,' $B/admin/resultados/importar/procesar)"
 check "importar CSV todo-o-nada con error" "ISU-000000" "$(curl -s -b $J --data-urlencode $'csv=isu,temporada,competencia,segmento,tes,pcs\nISU-123456,2025/26,Mundial 2026,Libre,10,10\nISU-000000,2025/26,Mundial 2026,Libre,10,10' $B/admin/resultados/importar/procesar)"
+
+# --- API de lectura para el motor de estimación ---
+check "API resultados sin sesión protegida" 401 "$(code $B/admin/api/resultados?isu=ISU-123456)"
+check "API resultados por ISU: resumen Corto" '"totalPromedio":78,' "$(curl -s -b $J "$B/admin/api/resultados?isu=isu-123456")"
+check "API resultados: filtro excluye el otro segmento" '"resumen":{"Corto":{"n":1,' "$(curl -s -b $J "$B/admin/api/resultados?patinadoraId=1&tipoPrograma=Corto")"
+check "API resultados: sin Libre al filtrar Corto" '"resultados":[{"id":1,' "$(curl -s -b $J "$B/admin/api/resultados?patinadoraId=1&tipoPrograma=Corto")"
+check "API resultados sin identificar patinadora" 400 "$(code -b $J $B/admin/api/resultados)"
+check "API resultados: segmento inválido" 400 "$(code -b $J "$B/admin/api/resultados?patinadoraId=1&tipoPrograma=X")"
+check "API resultados: patinadora inexistente" 404 "$(code -b $J "$B/admin/api/resultados?isu=ISU-000000")"
+check "API programa: valor base total (10.10 + 2ª mitad)" '"valorBaseTotal":10.1' "$(curl -s -b $J $B/admin/api/programas-planeados/1)"
+check "API programa inexistente" 404 "$(code -b $J $B/admin/api/programas-planeados/999)"
 rm -f $J
 exit $fail

@@ -46,6 +46,17 @@ Ninguna FK se ingresa a mano. `public/admin.js` carga cada dropdown hijo desde l
 
 Al editar, las cascadas se precargan con la selección guardada.
 
+## API de lectura para el core
+
+Requiere sesión de admin (cookie), igual que el resto de `/admin/api/*`.
+
+| Endpoint | Devuelve |
+|---|---|
+| `GET /admin/api/resultados?isu=ISU-123456` (o `patinadoraId=`) | Historial de la patinadora: resumen por segmento (`n`, promedios de TES/PCS/deducciones/total, mejor total) y resultados, más recientes primero. Filtros opcionales: `tipoPrograma=Corto\|Libre`, `temporadaId`, `limite` (1-200, def. 50). |
+| `GET /admin/api/programas-planeados/:id` | Programa con sus elementos y `valorBaseTotal` (suma de valores base, ×1.1 en saltos de segunda mitad): el TES esperado sin GOE. |
+
+Errores: `400` parámetros inválidos, `404` patinadora o programa inexistente, `401` sin sesión.
+
 ## Ejecutar en local
 
 Requiere Node.js 20+.

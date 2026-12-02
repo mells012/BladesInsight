@@ -1,8 +1,9 @@
-import { Controller, Get, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req, Res } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { resolverElemento } from '../common/catalogos';
-import { parseId } from '../common/validators';
+import { resumir, valorBasePrograma } from '../common/estimacion';
+import { parseId, str } from '../common/validators';
 import {
   Competencia, ElementoPlaneado, Inscripcion, Patinadora, ProgramaPlaneado, Resultado, Temporada,
 } from '../entities';
@@ -46,7 +47,68 @@ export class ApiController {
     @InjectRepository(Competencia) private c: Repository<Competencia>,
     @InjectRepository(Patinadora) private p: Repository<Patinadora>,
     @InjectRepository(ProgramaPlaneado) private pp: Repository<ProgramaPlaneado>,
+    @InjectRepository(Resultado) private res: Repository<Resultado>,
+    @InjectRepository(ElementoPlaneado) private el: Repository<ElementoPlaneado>,
   ) {}
+
+  /**
+   * Historial de una patinadora para el motor de estimación.
+   * Parámetros: `patinadoraId` o `isu` (uno obligatorio); opcionales `tipoPrograma` (Corto|Libre), `temporadaId`, `limite` (1-200, def. 50).
+   * Devuelve resumen por segmento + resultados (más recientes primero).
+   */
+  @Get('resultados')
+  async resultados(
+    @Res({ passthrough: true }) r: any,
+    @Query('patinadoraId') patinadoraId?: string, @Query('isu') isu?: string,
+    @Query('tipoPrograma') tipoPrograma?: string, @Query('temporadaId') temporadaId?: string,
+    @Query('limite') limite?: string,
+  ) {
+    const bad = (error: string) => { r.status(400); return { error }; };
+    const id = parseId(patinadoraId);
+    const isuId = str(isu).toUpperCase();
+    if (!id && !/^ISU-\d{6}$/.test(isuId)) return bad('Indique patinadoraId o isu (formato ISU-123456).');
+    if (tipoPrograma && !['Corto', 'Libre'].includes(tipoPrograma)) return bad('tipoPrograma debe ser Corto o Libre.');
+    if (temporadaId && !parseId(temporadaId)) return bad('temporadaId inválido.');
+    const lim = limite === undefined ? 50 : parseId(limite);
+    if (!lim || lim > 200) return bad('limite debe estar entre 1 y 200.');
+
+    const pat = await this.p.findOne({ where: id ? { id } : { isuId } });
+    if (!pat) { r.status(404); return { error: 'Patinadora no encontrada.' }; }
+    const rows = await this.res.find({
+      where: {
+        patinadoraId: pat.id,
+        ...(tipoPrograma ? { tipoPrograma } : {}),
+        ...(temporadaId ? { competencia: { temporadaId: Number(temporadaId) } } : {}),
+      },
+      relations: { competencia: { temporada: true } },
+      order: { competencia: { fechaInicio: 'DESC' }, id: 'DESC' },
+    });
+    const segs = ['Corto', 'Libre'].filter((t) => !tipoPrograma || t === tipoPrograma);
+    return {
+      patinadora: { id: pat.id, isuId: pat.isuId, nombre: `${pat.nombre} ${pat.apellido}`, pais: pat.pais },
+      resumen: Object.fromEntries(segs.map((t) => [t, resumir(rows.filter((x) => x.tipoPrograma === t))])),
+      resultados: rows.slice(0, lim).map((x) => ({
+        id: x.id, temporada: x.competencia.temporada.nombre, competencia: x.competencia.nombre,
+        tipoCompetencia: x.competencia.tipo, fecha: x.competencia.fechaInicio, tipoPrograma: x.tipoPrograma,
+        tes: x.tes, pcs: x.pcs, deducciones: x.deducciones, total: x.total,
+      })),
+    };
+  }
+
+  /** Programa planeado con sus elementos y el valor base total (TES esperado sin GOE). */
+  @Get('programas-planeados/:id')
+  async programa(@Param('id') idRaw: string, @Res({ passthrough: true }) r: any) {
+    const id = parseId(idRaw);
+    const prog = id ? await this.pp.findOne({ where: { id }, relations: { patinadora: true, temporada: true } }) : null;
+    if (!prog) { r.status(404); return { error: 'Programa planeado no encontrado.' }; }
+    const els = await this.el.find({ where: { programaPlaneadoId: prog.id }, order: { orden: 'ASC' } });
+    return {
+      id: prog.id, tipoPrograma: prog.tipoPrograma, temporada: prog.temporada.nombre,
+      patinadora: { id: prog.patinadora.id, isuId: prog.patinadora.isuId },
+      elementos: els.map((e) => ({ orden: e.orden, codigo: e.codigo, tipo: e.tipo, valorBase: e.valorBase, segundaMitad: e.segundaMitad })),
+      valorBaseTotal: valorBasePrograma(els),
+    };
+  }
 
   @Get('competencias')
   async competencias(@Query('temporadaId') temporadaId?: string) {
