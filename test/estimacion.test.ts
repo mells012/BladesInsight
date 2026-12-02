@@ -20,6 +20,20 @@ describe('valorBasePrograma', () => {
     assert.equal(valorBasePrograma([{ valorBase: 10.1, segundaMitad: true }, { valorBase: 3.2, segundaMitad: false }]), 14.31);
   });
   it('vacío = 0', () => assert.equal(valorBasePrograma([]), 0));
+  it('+REP: el segundo de dos saltos individuales repetidos vale el 80 %', () => {
+    const e = (orden: number, codigo: string, valorBase: number, segundaMitad = false) => ({ orden, codigo, valorBase, segundaMitad });
+    assert.equal(valorBasePrograma([e(1, '3Lz', 5.9), e(5, '3Lz', 5.9)]), 10.62); // 5.90 + 4.72
+    assert.equal(valorBasePrograma([e(5, '3Lz', 5.9), e(1, '3Lz', 5.9)]), 10.62); // el orden lo da `orden`, no la posición
+  });
+  it('+REP no aplica si una de las ejecuciones va en combinación', () => {
+    const e = (orden: number, codigo: string, valorBase: number) => ({ orden, codigo, valorBase, segundaMitad: false });
+    assert.equal(valorBasePrograma([e(1, '3Lz', 5.9), e(2, '3Lz+3T', 10.1)]), 16.0);
+  });
+  it('+REP no aplica a dobles y se combina con el bonus de segunda mitad', () => {
+    const e = (orden: number, codigo: string, valorBase: number, segundaMitad = false) => ({ orden, codigo, valorBase, segundaMitad });
+    assert.equal(valorBasePrograma([e(1, '2A', 3.3), e(2, '2A', 3.3)]), 6.6);
+    assert.equal(valorBasePrograma([e(1, '3F', 5.3), e(2, '3F', 5.3, true)]), 5.3 + 4.66); // 5.3×0.8×1.1 = 4.664
+  });
 });
 
 import { estimar } from '../src/common/estimacion';

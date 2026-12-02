@@ -59,6 +59,25 @@ check "estimación: solo inscritas" 422 "$(code -b $J "$B/admin/api/estimacion?p
 check "inscribir en la competencia" 302 "$(code -b $J -d "_csrf=$T" -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1' $B/admin/inscripciones)"
 check "estimación inscrita: sin historial previo a la competencia (sin mirar al futuro)" "Sin resultados" "$(curl -s -b $J "$B/admin/api/estimacion?programaPlaneadoId=1&competenciaId=1")"
 
+# --- Catálogo ISU (Communication 2786) y sus reglas ---
+E_() { code -b $J -d "_csrf=$T" -d "$1" $B/admin/elementos-planeados; }
+E2() { curl -s -b $J -d "_csrf=$T" -d "$1" $B/admin/elementos-planeados; }
+check "crear programa libre" 302 "$(code -b $J -d "_csrf=$T" -d 'pais=ECU&patinadoraId=1&temporadaId=1&tipoPrograma=Libre' $B/admin/programas-planeados)"
+check "giro FCSp4 aceptado" 302 "$(E_ 'programaPlaneadoId=1&orden=5&codigo=FCSp4')"
+check "valor base de FCSp4 según la 2786 (3.80)" "3.80" "$(curl -s -b $J "$B/admin/elementos-planeados?q=FCSp4")"
+check "quíntuple no permitido en el programa corto" "programa corto" "$(E2 'programaPlaneadoId=1&orden=6&codigo=5T')"
+check "quíntuple individual en el libre aceptado" 302 "$(E_ 'programaPlaneadoId=2&orden=1&codigo=5T')"
+check "valor base del quíntuple (14.00)" "14.00" "$(curl -s -b $J "$B/admin/elementos-planeados?q=5T")"
+check "quíntuple en combinación rechazado" "salto individual" "$(E2 'programaPlaneadoId=2&orden=2&codigo=5T%2B3T')"
+check "marca de ejecución no es un código planeable" "no reconocido" "$(E2 'programaPlaneadoId=2&orden=2&codigo=3Lz%3C')"
+check "libre: primer 3Lz" 302 "$(E_ 'programaPlaneadoId=2&orden=2&codigo=3Lz')"
+check "libre: repetir 3Lz (2.ª vez)" 302 "$(E_ 'programaPlaneadoId=2&orden=3&codigo=3Lz')"
+check "libre: 3Lz una 3.ª vez rechazado" "más de dos veces" "$(E2 'programaPlaneadoId=2&orden=4&codigo=3Lz')"
+check "valor base del programa con +REP (14 + 5.90 + 4.72)" '"valorBaseTotal":24.62' "$(curl -s -b $J $B/admin/api/programas-planeados/2)"
+check "API catálogo cita la 2786" '"comunicacion":2786' "$(curl -s -b $J $B/admin/api/catalogo)"
+check "API catálogo: CCoSp4 = 4.2" '"codigo":"CCoSp4","tipo":"Giro","base":4.2' "$(curl -s -b $J $B/admin/api/catalogo)"
+check "API valor-base StSq4 = 4.1" '"base":4.1' "$(curl -s -b $J "$B/admin/api/valor-base?codigo=StSq4")"
+
 # --- Paginación y búsqueda (30 patinadoras de relleno + Ana Test = 31) ---
 for i in $(seq 10 39); do L2=$(echo $i | tr 0-9 a-j); code -b $J -d "_csrf=$T" -d "nombre=Bulk$L2&apellido=Zeta$L2&pais=JPN&fechaNacimiento=2004-05-01&isuId=ISU-9000$i&activa=on" $B/admin/patinadoras >/dev/null; done
 L() { curl -s -b $J "$B/admin/$1"; }

@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Query, Req, Res } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, Repository } from 'typeorm';
-import { resolverElemento } from '../common/catalogos';
+import { FACTORES_PCS, FUENTE_SOV, listarCatalogo, resolverElemento } from '../common/isu-sov';
 import { estimar, resumir, valorBasePrograma } from '../common/estimacion';
 import { parseId, str } from '../common/validators';
 import {
@@ -183,6 +183,12 @@ export class ApiController {
     if (!id) return [];
     const rows = await this.pp.find({ where: { patinadoraId: id }, relations: { temporada: true } });
     return rows.map((r) => ({ value: r.id, label: `${r.temporada.nombre} · ${r.tipoPrograma}` }));
+  }
+
+  /** Catálogo completo de valores base vigente y su fuente, para que el core use exactamente la misma tabla. */
+  @Get('catalogo')
+  catalogo() {
+    return { fuente: FUENTE_SOV, factoresPcs: FACTORES_PCS, elementos: listarCatalogo() };
   }
 
   @Get('valor-base')

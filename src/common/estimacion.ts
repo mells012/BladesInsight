@@ -1,3 +1,4 @@
+import { rotaciones, saltosDe } from './isu-sov';
 import { redondear2 } from './validators';
 
 export interface FilaResultado { tes: number; pcs: number; deducciones: number; total: number }
@@ -19,10 +20,35 @@ export function resumir(filas: FilaResultado[]): ResumenSegmento | null {
 }
 
 export const BONUS_SEGUNDA_MITAD = 1.1;
+/** «+REP» (ISU 2786): el segundo de dos saltos repetidos, ambos individuales, vale el 80 % de su valor. */
+export const FACTOR_REPETICION = 0.8;
 
-/** Valor base total del programa (TES esperado sin GOE): suma de valores base, con ×1.1 en saltos de 2ª mitad. */
-export function valorBasePrograma(elementos: { valorBase: number; segundaMitad: boolean }[]): number {
-  return redondear2(elementos.reduce((a, e) => a + e.valorBase * (e.segundaMitad ? BONUS_SEGUNDA_MITAD : 1), 0));
+export interface ElementoValorable { codigo?: string; orden?: number; valorBase: number; segundaMitad: boolean }
+
+/**
+ * Valor base total del programa (TES esperado sin GOE): suma de valores base con
+ *  · ×1.1 en saltos de segunda mitad (bonus; regla del programa libre, NO figura en la Communication 2786), y
+ *  · ×0.8 (+REP) en el segundo de dos saltos triples/cuádruples/quíntuples repetidos si ambos son individuales.
+ * Cada elemento se redondea a 2 decimales antes de sumar. Con `codigo` y `orden` se detecta la repetición.
+ */
+export function valorBasePrograma(elementos: ElementoValorable[]): number {
+  const ordenados = [...elementos].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+  // Saltos individuales (sin «+») con 3 o más rotaciones ya vistos: el segundo recibe +REP.
+  const vistos = new Set<string>();
+  // Un salto que aparece también dentro de una combinación NO cumple «ambas ejecuciones individuales».
+  const enCombinacion = new Set<string>();
+  for (const e of ordenados) if (e.codigo?.includes('+')) saltosDe(e.codigo).forEach((s) => enCombinacion.add(s));
+  let total = 0;
+  for (const e of ordenados) {
+    let v = e.valorBase;
+    if (e.codigo && !e.codigo.includes('+') && rotaciones(e.codigo) >= 3 && !enCombinacion.has(e.codigo)) {
+      if (vistos.has(e.codigo)) v *= FACTOR_REPETICION;
+      vistos.add(e.codigo);
+    }
+    if (e.segundaMitad) v *= BONUS_SEGUNDA_MITAD;
+    total += redondear2(v);
+  }
+  return redondear2(total);
 }
 
 export interface Estimacion {

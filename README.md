@@ -52,6 +52,19 @@ Ninguna FK se ingresa a mano. `public/admin.js` carga cada dropdown hijo desde l
 
 Al editar, las cascadas se precargan con la selección guardada.
 
+## Catálogo de valores base ISU
+
+`src/common/isu-sov.ts` implementa la **ISU Communication No. 2786** (*Single & Pair Skating – Scale of Values and Program Components Factors*, válida desde el 1-jul-2026, actualizada el 2-jun-2026; reemplaza a la 2707). Es la única fuente de valores base: el servidor calcula tipo y valor de cada elemento a partir de su código.
+
+- **Saltos** de 1 a 5 rotaciones (el quíntuple vale 14.00; no existe 5A), **combinaciones** (`3Lz+3T`, con `Eu` intermedio = 0), **giros** por tipo y nivel B–4 (con versión `V` de valor reducido al 75 %), **secuencia de pasos** `StSqB–4` y **coreográfica** `ChSq1`.
+- **Reglas del documento:** quíntuples no permitidos en el programa corto y solo individuales en el libre; en el libre solo dos saltos pueden repetirse y de ellos solo uno cuádruple/quíntuple, ninguno más de dos veces; **+REP**: el segundo de dos saltos individuales repetidos vale el 80 % (afecta al `valorBaseTotal`).
+- **Marcas de ejecución** (`<`, `<<`, `e`, `!`, `q`): `valorEjecutado()` reproduce la tabla oficial (p. ej. `3Fe<` = 3.18, `5T<<` = 9.50). Aún no se usa en pantallas: hará falta cuando se registren elementos ejecutados con GOE.
+- **Factores PCS** (mujeres: corto 1.33, libre 2.67) disponibles en `FACTORES_PCS`.
+- `GET /admin/api/catalogo` publica la tabla completa y su fuente para que el core use exactamente los mismos números.
+- Una migración (`RecalcularValoresBaseSOV2786`) actualiza los valores base ya guardados en `elementos_planeados`.
+- **Verificación:** `test/isu-sov.test.ts` contiene más de 200 valores transcritos del PDF oficial (incluidas todas las marcas y las versiones `V`). Para actualizar el catálogo, edite las tablas, `FUENTE_SOV` y esos tests con la comunicación nueva.
+- **No cubierto por esta comunicación** (se mantiene lo anterior, sin verificar): el bonus ×1.1 de saltos en la segunda mitad del libre, el máximo de elementos por programa (7 corto / 12 libre) y los elementos obligatorios del programa corto. Verifíquelos con el *Technical Panel Handbook* 2026/27.
+
 ## Listados: paginación y búsqueda
 
 Todos los listados (`/admin/*`) paginan y filtran **en la base de datos**, no en memoria, así que siguen rápidos con muchos registros (`src/common/paginacion.ts`).
@@ -152,4 +165,3 @@ scripts/smoke.sh  Pruebas de humo
 ## Notas
 
 - Aún sin auditoría de cambios (quién modificó qué) ni gestión de usuarios (cambio de contraseña, más administradores).
-- El catálogo de valores base (`catalogos.ts`) es configurable: verifique los valores contra la última Comunicación ISU vigente.

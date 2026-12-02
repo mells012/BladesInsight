@@ -1,7 +1,8 @@
 import { Controller } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { PAISES, resolverElemento } from '../common/catalogos';
+import { PAISES } from '../common/catalogos';
+import { reglasElemento, resolverElemento, validarRepeticiones } from '../common/isu-sov';
 import { CrudController, Field } from '../common/crud.controller';
 import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseId, str } from '../common/validators';
@@ -60,7 +61,7 @@ export class ElementosPlaneadosController extends CrudController {
         dependsOn: 'patinadoraId', url: '/admin/api/programas-planeados', param: 'patinadoraId' },
       { name: 'orden', label: 'Orden en el programa', type: 'number', required: true, value: this.v(e, b, 'orden') },
       { name: 'codigo', label: 'Código del elemento', type: 'text', required: true, value: this.v(e, b, 'codigo'),
-        hint: 'Ej.: 3Lz+3T, 2A, FCSp4, StSq3. El tipo y el valor base los calcula el servidor.' },
+        hint: 'Ej.: 3Lz+3T, 2A, FCSp4, StSq3, CCoSp4V, ChSq1. El tipo y el valor base los calcula el servidor (ISU Communication 2786).' },
       { name: 'segundaMitad', label: 'Segunda mitad (bonus ×1.1, solo salto en programa libre)', type: 'checkbox',
         value: b ? b.segundaMitad === 'on' : (e?.segundaMitad ?? false) },
     ];
@@ -75,7 +76,12 @@ export class ElementosPlaneadosController extends CrudController {
     // Validación de dato sensible para el estimador: el valor base NUNCA se acepta del cliente.
     const codigo = str(body.codigo);
     const info = resolverElemento(codigo);
-    if (!info) errors.codigo = 'Código de elemento no reconocido en el catálogo ISU configurado.';
+    if (!info) errors.codigo = 'Código de elemento no reconocido en el catálogo ISU (Communication 2786).';
+    // Reglas de la Communication 2786: quíntuples (no en corto; solo individuales en libre).
+    if (info && prog && !errors.codigo) {
+      const regla = reglasElemento(codigo, prog.tipoPrograma);
+      if (regla) errors.codigo = regla;
+    }
 
     const orden = Number(str(body.orden));
     if (!Number.isInteger(orden) || orden < 1 || orden > 12) errors.orden = 'El orden debe ser un entero entre 1 y 12.';
@@ -88,6 +94,13 @@ export class ElementosPlaneadosController extends CrudController {
       if (orden > max) errors.orden = `El programa ${prog.tipoPrograma.toLowerCase()} admite como máximo ${max} elementos.`;
       const dup = await this.repo.findOneBy({ programaPlaneadoId: prog.id, orden });
       if (dup && dup.id !== id) errors.orden = 'Ya existe un elemento con ese orden en el programa.';
+    }
+    // Repetición de saltos en el programa libre (ISU 2786), considerando los demás elementos ya planeados.
+    if (info?.tipo === 'Salto' && prog?.tipoPrograma === 'Libre' && !errors.codigo) {
+      const otros = await this.repo.find({ where: { programaPlaneadoId: prog.id } });
+      const codigos = otros.filter((o) => o.id !== id && o.tipo === 'Salto').map((o) => o.codigo).concat(codigo);
+      const rep = validarRepeticiones(codigos);
+      if (rep) errors.codigo = rep;
     }
     if (Object.keys(errors).length) throw new FormError(errors);
     await this.repo.save({
