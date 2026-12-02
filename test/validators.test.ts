@@ -78,6 +78,17 @@ describe('validarPuntajes', () => {
   it('TES y PCS en el límite exacto son válidos', () => {
     assert.deepEqual(validarPuntajes('Corto', String(LIMITES.Corto.tes), String(LIMITES.Corto.pcs), '0').errors, {});
   });
+  it('el tope de PCS sale de 3 componentes × 10 × factor ISU 2786 (corto 39.90, libre 80.10)', () => {
+    assert.equal(LIMITES.Corto.pcs, 39.9);
+    assert.equal(LIMITES.Libre.pcs, 80.1);
+    assert.deepEqual(validarPuntajes('Corto', '40', '39.90', '').errors, {});
+    assert.deepEqual(validarPuntajes('Libre', '90', '80.10', '').errors, {});
+  });
+  it('PCS por encima del tope teórico se rechaza (p. ej. 39.91 en corto, 80.11 en libre)', () => {
+    assert.match(validarPuntajes('Corto', '40', '39.91', '').errors.pcs, /no puede superar 39.9/);
+    assert.match(validarPuntajes('Libre', '90', '80.11', '').errors.pcs, /no puede superar 80.1/);
+    assert.ok(validarPuntajes('Corto', '40', '50', '').errors.pcs);   // el límite anterior (50) ya no vale
+  });
   it('rechaza TES/PCS sobre el máximo del segmento', () => {
     assert.ok(validarPuntajes('Corto', '81', '30', '').errors.tes);
     assert.ok(validarPuntajes('Corto', '40', '51', '').errors.pcs);

@@ -1,3 +1,5 @@
+import { PCS_MAXIMO } from './isu-sov';
+
 export class FormError extends Error {
   constructor(public errors: Record<string, string>) {
     super('Datos inválidos');
@@ -46,8 +48,9 @@ export const redondear2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Valida y calcula un resultado de segmento. Devuelve errores por campo o los valores ya calculados. */
 export const LIMITES = {
-  Corto: { tes: 80, pcs: 50 },
-  Libre: { tes: 140, pcs: 100 },
+  // PCS: tope teórico real (3 componentes × 10 × factor ISU 2786), ver isu-sov.ts. TES: cota razonable propia (no oficial).
+  Corto: { tes: 80, pcs: PCS_MAXIMO.Corto },
+  Libre: { tes: 140, pcs: PCS_MAXIMO.Libre },
 } as const;
 export const MAX_DEDUCCIONES = 20;
 

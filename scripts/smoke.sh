@@ -35,6 +35,9 @@ check "crear competencia pasada" 302 "$(code -b $J -d "_csrf=$T" -d 'nombre=Mund
 check "resultado: total calculado en servidor (76.30)" "76.30" "$(curl -s -b $J -L -d "_csrf=$T" -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Corto&tes=41,20&pcs=35.10&deducciones=0&total=999' $B/admin/resultados)"
 check "resultado duplicado rechazado" "Ya existe un resultado" "$(curl -s -b $J -d "_csrf=$T" -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Corto&tes=40&pcs=30' $B/admin/resultados)"
 check "TES fuera de rango rechazado" "no puede superar" "$(curl -s -b $J -d "_csrf=$T" -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Libre&tes=500&pcs=30' $B/admin/resultados)"
+check "PCS sobre el tope teórico del corto (39.90) rechazado" "no puede superar 39.9" "$(curl -s -b $J -d "_csrf=$T" -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Corto&tes=40&pcs=45' $B/admin/resultados)"
+check "PCS sobre el tope teórico del libre (80.10) rechazado" "no puede superar 80.1" "$(curl -s -b $J -d "_csrf=$T" -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Libre&tes=90&pcs=80.11' $B/admin/resultados)"
+check "formulario de resultados muestra el tope de PCS" "39.90" "$(curl -s -b $J $B/admin/resultados/nuevo)"
 check "importar CSV (nuevo + actualizado)" "1%20nuevos%2C%201%20actualizados" "$(curl -s -b $J -o /dev/null -w '%{redirect_url}' -d "_csrf=$T" --data-urlencode $'csv=isu,temporada,competencia,segmento,tes,pcs,deducciones\nISU-123456,2025/26,Mundial 2026,Libre,80.5,70.25,1\nisu-123456,2025/26,Mundial 2026,SP,42.00,36.00,' $B/admin/resultados/importar/procesar)"
 check "importar CSV todo-o-nada con error" "ISU-000000" "$(curl -s -b $J -d "_csrf=$T" --data-urlencode $'csv=isu,temporada,competencia,segmento,tes,pcs\nISU-123456,2025/26,Mundial 2026,Libre,10,10\nISU-000000,2025/26,Mundial 2026,Libre,10,10' $B/admin/resultados/importar/procesar)"
 

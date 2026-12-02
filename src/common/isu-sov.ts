@@ -23,6 +23,19 @@ export const FACTORES_PCS = {
   Parejas: { Corto: 1.33, Libre: 2.67 },
 } as const;
 
+/**
+ * Tope teórico del PCS (puntaje de componentes YA multiplicado por el factor) de Mujeres:
+ * 3 componentes × 10.00 puntos × factor del segmento (ISU 2786: corto 1.33, libre 2.67).
+ * · El factor viene de la Communication 2786. · «3 componentes» lo confirmó la titular del proyecto (no figura en los
+ * documentos cargados). · 10.00 es el máximo de la escala de componentes de la ISU.
+ */
+export const COMPONENTES_PCS = 3;
+export const MAX_PUNTOS_COMPONENTE = 10;
+export const PCS_MAXIMO = {
+  Corto: Math.round(COMPONENTES_PCS * MAX_PUNTOS_COMPONENTE * FACTORES_PCS.Mujeres.Corto * 100) / 100, // 39.90
+  Libre: Math.round(COMPONENTES_PCS * MAX_PUNTOS_COMPONENTE * FACTORES_PCS.Mujeres.Libre * 100) / 100, // 80.10
+} as const;
+
 export type TipoElemento = 'Salto' | 'Giro' | 'SecuenciaPasos' | 'SecuenciaCoreografica';
 export interface InfoElemento { tipo: TipoElemento; base: number }
 

@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PAISES, TIPOS_PROGRAMA } from '../common/catalogos';
 import { parseCsv, normalizarPrograma } from '../common/csv';
+import { PCS_MAXIMO } from '../common/isu-sov';
 import { CrudController, Field } from '../common/crud.controller';
 import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseId, str, validarPuntajes } from '../common/validators';
@@ -70,7 +71,8 @@ export class ResultadosController extends CrudController {
       { name: 'tipoPrograma', label: 'Segmento', type: 'select', required: true, value: this.v(e, b, 'tipoPrograma'),
         options: TIPOS_PROGRAMA.map((t) => ({ value: t, label: t })) },
       { name: 'tes', label: 'TES (puntaje técnico)', type: 'text', required: true, value: this.v(e, b, 'tes') },
-      { name: 'pcs', label: 'PCS (componentes del programa)', type: 'text', required: true, value: this.v(e, b, 'pcs') },
+      { name: 'pcs', label: 'PCS (componentes del programa)', type: 'text', required: true, value: this.v(e, b, 'pcs'),
+        hint: `Puntaje ya multiplicado por el factor. Máximo teórico: ${PCS_MAXIMO.Corto.toFixed(2)} en el corto y ${PCS_MAXIMO.Libre.toFixed(2)} en el libre (3 componentes × 10 × factor ISU 2786).` },
       { name: 'deducciones', label: 'Deducciones', type: 'text', value: this.v(e, b, 'deducciones'),
         hint: 'Valor positivo; se resta. El total (TES + PCS − deducciones) lo calcula el servidor.' },
     ];
