@@ -1,0 +1,17 @@
+<h1>{{title}}</h1>
+<p class="muted">Pegue un CSV con encabezado. Columnas: <code>isu, temporada, competencia, segmento, tes, pcs, deducciones</code> (deducciones opcional). Separador <code>,</code> o <code>;</code>. Si ya existe el resultado (patinadora + competencia + segmento) se actualiza. Todo o nada: ante un error no se graba ninguna fila.</p>
+{{#if errores.length}}
+<div class="alert err"><strong>No se importó nada. Corrija:</strong>
+  <ul>{{#each errores}}<li>{{this}}</li>{{/each}}</ul>
+</div>
+{{/if}}
+<form class="card" method="post" action="{{base}}/importar/procesar" novalidate>
+  <div class="field">
+    <label for="csv">CSV</label>
+    <textarea id="csv" name="csv" rows="12" placeholder="isu,temporada,competencia,segmento,tes,pcs,deducciones&#10;ISU-123456,2025/26,Mundial 2026,Corto,41.20,35.10,0">{{csv}}</textarea>
+  </div>
+  <div class="row">
+    <button class="btn" type="submit">Importar</button>
+    <a class="btn ghost" href="{{base}}">Cancelar</a>
+  </div>
+</form>

@@ -22,6 +22,7 @@ Módulo de administración del proyecto **BladesInsight** (análisis y estimaci�
 | Inscripciones | `inscripciones` | El estimador solo opera sobre inscritas |
 | Programas planeados | `programas_planeados` | Segmento (corto/libre) planeado por patinadora y temporada |
 | Elementos planeados | `elementos_planeados` | Valor base total = dificultad del programa (TES esperado) |
+| Resultados históricos | `resultados` | TES/PCS/deducciones reales por segmento: base del estimador y del análisis de brecha. Alta manual o **importación CSV** (todo o nada; el total lo calcula el servidor) |
 
 ## Requisito 1 · Validación en back-end de datos sensibles
 

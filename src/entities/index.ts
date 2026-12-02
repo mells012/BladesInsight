@@ -80,6 +80,23 @@ export class ElementoPlaneado {
   @Column({ name: 'segunda_mitad', default: false }) segundaMitad: boolean;
 }
 
+/** Resultado histórico de una patinadora en un segmento: base de datos real del estimador y del análisis de brecha. */
+@Entity('resultados')
+@Unique(['competenciaId', 'patinadoraId', 'tipoPrograma'])
+export class Resultado {
+  @PrimaryGeneratedColumn() id: number;
+  @ManyToOne(() => Competencia) @JoinColumn({ name: 'competencia_id' }) competencia: Competencia;
+  @Column({ name: 'competencia_id' }) competenciaId: number;
+  @ManyToOne(() => Patinadora) @JoinColumn({ name: 'patinadora_id' }) patinadora: Patinadora;
+  @Column({ name: 'patinadora_id' }) patinadoraId: number;
+  @Column({ name: 'tipo_programa', length: 10 }) tipoPrograma: string; // Corto | Libre
+  @Column('decimal', { precision: 6, scale: 2, transformer: num }) tes: number;
+  @Column('decimal', { precision: 6, scale: 2, transformer: num }) pcs: number;
+  @Column('decimal', { precision: 5, scale: 2, default: 0, transformer: num }) deducciones: number;
+  /** Calculado en el servidor: TES + PCS − deducciones. Nunca se acepta del cliente. */
+  @Column('decimal', { precision: 6, scale: 2, transformer: num }) total: number;
+}
+
 export const ALL_ENTITIES = [
-  Usuario, Temporada, Competencia, Patinadora, Inscripcion, ProgramaPlaneado, ElementoPlaneado,
+  Usuario, Temporada, Competencia, Patinadora, Inscripcion, ProgramaPlaneado, ElementoPlaneado, Resultado,
 ];

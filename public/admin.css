@@ -28,3 +28,4 @@ input:focus, select:focus { outline:2px solid var(--accent); outline-offset:1px;
 .link { background:none; border:0; padding:0; color:var(--accent); cursor:pointer; font:inherit; } .danger { color:var(--err); }
 .alert { padding:10px 14px; border-radius:8px; margin:12px 0; } .alert ul { margin:6px 0 0; padding-left:20px; }
 .alert.ok { background:#d3f9d8; color:#1b5e20; } .alert.err { background:#ffe3e3; color:#8a1c1c; }
+textarea { padding:9px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font:13px/1.4 ui-monospace, monospace; }

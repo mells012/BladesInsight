@@ -12,6 +12,7 @@ import { PatinadorasController } from './admin/patinadoras.controller';
 import { InscripcionesController } from './admin/inscripciones.controller';
 import { ProgramasPlaneadosController } from './admin/programas-planeados.controller';
 import { ElementosPlaneadosController } from './admin/elementos-planeados.controller';
+import { ResultadosController } from './admin/resultados.controller';
 
 function dbConfig(): any {
   if ((process.env.DB_TYPE ?? 'mssql') === 'sqlite') {
@@ -45,6 +46,7 @@ function dbConfig(): any {
     AuthController, DashboardController, ApiController,
     TemporadasController, CompetenciasController, PatinadorasController,
     InscripcionesController, ProgramasPlaneadosController, ElementosPlaneadosController,
+    ResultadosController,
   ],
   providers: [SeedService, { provide: APP_GUARD, useClass: AdminGuard }],
 })

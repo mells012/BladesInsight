@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { resolverElemento } from '../common/catalogos';
 import { parseId } from '../common/validators';
 import {
-  Competencia, ElementoPlaneado, Inscripcion, Patinadora, ProgramaPlaneado, Temporada,
+  Competencia, ElementoPlaneado, Inscripcion, Patinadora, ProgramaPlaneado, Resultado, Temporada,
 } from '../entities';
 
 @Controller('admin')
@@ -16,12 +16,13 @@ export class DashboardController {
     @InjectRepository(Inscripcion) private i: Repository<Inscripcion>,
     @InjectRepository(ProgramaPlaneado) private pp: Repository<ProgramaPlaneado>,
     @InjectRepository(ElementoPlaneado) private e: Repository<ElementoPlaneado>,
+    @InjectRepository(Resultado) private r: Repository<Resultado>,
   ) {}
 
   @Get()
   async index(@Req() req: any, @Res() res: any) {
-    const [temporadas, competencias, patinadoras, inscripciones, programas, elementos] = await Promise.all(
-      [this.t, this.c, this.p, this.i, this.pp, this.e].map((r: Repository<any>) => r.count()),
+    const [temporadas, competencias, patinadoras, inscripciones, programas, elementos, resultados] = await Promise.all(
+      [this.t, this.c, this.p, this.i, this.pp, this.e, this.r].map((r: Repository<any>) => r.count()),
     );
     res.render('dashboard', {
       user: req.user, title: 'Panel',
@@ -32,6 +33,7 @@ export class DashboardController {
         { label: 'Inscripciones', n: inscripciones, href: '/admin/inscripciones' },
         { label: 'Programas planeados', n: programas, href: '/admin/programas-planeados' },
         { label: 'Elementos planeados', n: elementos, href: '/admin/elementos-planeados' },
+        { label: 'Resultados históricos', n: resultados, href: '/admin/resultados' },
       ],
     });
   }

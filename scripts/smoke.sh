@@ -27,5 +27,13 @@ check "elemento: valorBase del cliente ignorado" 302 "$(code -b $J -d 'programaP
 check "valor base calculado en servidor (10.10)" "10.10" "$(curl -s -b $J $B/admin/elementos-planeados)"
 check "código de elemento desconocido" "no reconocido" "$(curl -s -b $J -d 'programaPlaneadoId=1&orden=3&codigo=9Z' $B/admin/elementos-planeados)"
 check "bonus 2ª mitad solo en libre" "solo aplica" "$(curl -s -b $J -d 'programaPlaneadoId=1&orden=4&codigo=3F&segundaMitad=on' $B/admin/elementos-planeados)"
+
+# --- Resultados históricos ---
+check "crear competencia pasada" 302 "$(code -b $J -d 'nombre=Mundial 2026&tipo=Mundial&sede=Boston&fechaInicio=2026-03-25&fechaFin=2026-03-29&temporadaId=1' $B/admin/competencias)"
+check "resultado: total calculado en servidor (76.30)" "76.30" "$(curl -s -b $J -L -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Corto&tes=41,20&pcs=35.10&deducciones=0&total=999' $B/admin/resultados)"
+check "resultado duplicado rechazado" "Ya existe un resultado" "$(curl -s -b $J -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Corto&tes=40&pcs=30' $B/admin/resultados)"
+check "TES fuera de rango rechazado" "no puede superar" "$(curl -s -b $J -d 'temporadaId=1&competenciaId=1&pais=ECU&patinadoraId=1&tipoPrograma=Libre&tes=500&pcs=30' $B/admin/resultados)"
+check "importar CSV (nuevo + actualizado)" "1%20nuevos%2C%201%20actualizados" "$(curl -s -b $J -o /dev/null -w '%{redirect_url}' --data-urlencode $'csv=isu,temporada,competencia,segmento,tes,pcs,deducciones\nISU-123456,2025/26,Mundial 2026,Libre,80.5,70.25,1\nisu-123456,2025/26,Mundial 2026,SP,42.00,36.00,' $B/admin/resultados/importar/procesar)"
+check "importar CSV todo-o-nada con error" "ISU-000000" "$(curl -s -b $J --data-urlencode $'csv=isu,temporada,competencia,segmento,tes,pcs\nISU-123456,2025/26,Mundial 2026,Libre,10,10\nISU-000000,2025/26,Mundial 2026,Libre,10,10' $B/admin/resultados/importar/procesar)"
 rm -f $J
 exit $fail

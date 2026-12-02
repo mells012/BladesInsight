@@ -26,6 +26,8 @@ export abstract class CrudController {
   abstract readonly title: string;
   abstract readonly singular: string;
   abstract readonly columns: { key: string; label: string }[];
+  /** Enlaces extra junto a «+ Nuevo» (p. ej. importación masiva). */
+  readonly extraLinks: { href: string; label: string }[] = [];
   abstract rows(): Promise<Record<string, any>[]>;
   abstract find(id: number): Promise<any | null>;
   abstract fields(entity: any | null, body: any | null): Promise<Field[]>;
@@ -40,7 +42,7 @@ export abstract class CrudController {
     const rows = await this.rows();
     res.render('list', {
       user: req.user, title: this.title, singular: this.singular, base: this.base,
-      columns: this.columns, ok, err,
+      columns: this.columns, extraLinks: this.extraLinks, ok, err,
       rows: rows.map((r) => ({ id: r.id, cells: this.columns.map((c) => r[c.key]) })),
     });
   }
