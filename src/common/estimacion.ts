@@ -34,6 +34,13 @@ export interface ElementoValorable { codigo?: string; orden?: number; valorBase:
  * Cada valor se redondea a 2 decimales en cada paso. Con `codigo` y `orden` se detecta la repetición.
  */
 export function valorBasePrograma(elementos: ElementoValorable[], tipoPrograma?: string): number {
+  return redondear2(detalleValores(elementos, tipoPrograma).reduce((a, d) => a + d.valor, 0));
+}
+
+export interface DetalleValor { valor: number; bonus: boolean; repetido: boolean }
+
+/** Valor que aporta cada elemento (mismas reglas que `valorBasePrograma`), ordenado por `orden`. */
+export function detalleValores(elementos: ElementoValorable[], tipoPrograma?: string): DetalleValor[] {
   const ordenados = [...elementos].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
   const tope = TOPE_BONUS[tipoPrograma as 'Corto' | 'Libre'];
   const esSaltoPlan = (e: ElementoValorable) => e.codigo === undefined || saltosDe(e.codigo).length > 0;
@@ -43,17 +50,17 @@ export function valorBasePrograma(elementos: ElementoValorable[], tipoPrograma?:
   // Un salto que aparece también dentro de una combinación NO cumple «ambas ejecuciones individuales».
   const enCombinacion = new Set<string>();
   for (const e of ordenados) if (e.codigo?.includes('+')) saltosDe(e.codigo).forEach((s) => enCombinacion.add(s));
-  let total = 0;
-  for (const e of ordenados) {
+  return ordenados.map((e) => {
     let v = e.valorBase;
+    let repetido = false;
     if (e.codigo && !e.codigo.includes('+') && rotaciones(e.codigo) >= 3 && !enCombinacion.has(e.codigo)) {
-      if (vistos.has(e.codigo)) v = redondear2(v * FACTOR_REPETICION);
+      if (vistos.has(e.codigo)) { v = redondear2(v * FACTOR_REPETICION); repetido = true; }
       vistos.add(e.codigo);
     }
-    if (conBonus ? conBonus.has(e) : e.segundaMitad) v = redondear2(v * BONUS_SEGUNDA_MITAD);
-    total += redondear2(v);
-  }
-  return redondear2(total);
+    const bonus = conBonus ? conBonus.has(e) : e.segundaMitad;
+    if (bonus) v = redondear2(v * BONUS_SEGUNDA_MITAD);
+    return { valor: redondear2(v), bonus, repetido };
+  });
 }
 
 export interface Estimacion {

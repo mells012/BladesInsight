@@ -28,14 +28,16 @@ export class DashboardController {
     );
     res.render('dashboard', {
       user: req.user, title: 'Panel',
+      destacadas: [
+        { label: 'Patinadoras', n: patinadoras, href: '/admin/patinadoras', img: 'patinadoras' },
+        { label: 'Competencias', n: competencias, href: '/admin/competencias', img: 'competencias' },
+        { label: 'Programas planeados', n: programas, href: '/admin/programas-planeados', img: 'programas' },
+        { label: 'Resultados históricos', n: resultados, href: '/admin/resultados', img: 'resultados' },
+      ],
       stats: [
         { label: 'Temporadas', n: temporadas, href: '/admin/temporadas' },
-        { label: 'Competencias', n: competencias, href: '/admin/competencias' },
-        { label: 'Patinadoras', n: patinadoras, href: '/admin/patinadoras' },
         { label: 'Inscripciones', n: inscripciones, href: '/admin/inscripciones' },
-        { label: 'Programas planeados', n: programas, href: '/admin/programas-planeados' },
         { label: 'Elementos planeados', n: elementos, href: '/admin/elementos-planeados' },
-        { label: 'Resultados históricos', n: resultados, href: '/admin/resultados' },
       ],
     });
   }

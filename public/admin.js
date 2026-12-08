@@ -41,3 +41,9 @@ document.addEventListener('submit', (e) => {
 
 // Selector de tamaño de página: envía el formulario al cambiar (sin JS en línea por la CSP).
 document.querySelectorAll('select[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form && el.form.submit()));
+
+// Marca en el menú la sección actual.
+document.querySelectorAll('.top nav a').forEach((a) => {
+  const base = a.getAttribute('href');
+  if (location.pathname === base || location.pathname.startsWith(base + '/')) a.setAttribute('aria-current', 'page');
+});
