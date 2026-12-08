@@ -33,7 +33,7 @@
     "typeorm": "^0.3.20"
   },
   "optionalDependencies": {
-    "better-sqlite3": "^11.5.0"
+    "better-sqlite3": "^12.11.1"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
