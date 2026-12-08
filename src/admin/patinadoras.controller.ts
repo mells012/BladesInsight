@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PAISES } from '../common/catalogos';
 import { CrudController, Field } from '../common/crud.controller';
+import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { edadEn, FormError, parseDate, str } from '../common/validators';
 import { Patinadora } from '../entities';
 
@@ -24,12 +25,20 @@ export class PatinadorasController extends CrudController {
   ];
   constructor(@InjectRepository(Patinadora) private repo: Repository<Patinadora>) { super(); }
 
-  async rows() {
-    const r = await this.repo.find({ order: { apellido: 'ASC' } });
-    return r.map((p) => ({
-      ...p, nombreCompleto: `${p.apellido}, ${p.nombre}`, paisNombre: PAISES[p.pais] ?? p.pais,
-      estado: p.activa ? 'Activa' : 'Inactiva',
-    }));
+  async rows(l: ListaQuery) {
+    const qb = this.repo.createQueryBuilder('p').orderBy('p.apellido', 'ASC').addOrderBy('p.nombre', 'ASC').addOrderBy('p.id', 'ASC');
+    // El país se guarda como código (ECU) pero se muestra por nombre: también se busca por nombre.
+    const porPais = (palabra: string, i: number) => {
+      const codigos = Object.entries(PAISES).filter(([, n]) => n.toLowerCase().includes(palabra)).map(([c]) => c);
+      return codigos.length ? { sql: `p.pais IN (:...pc${i})`, params: { [`pc${i}`]: codigos } } : null;
+    };
+    const { rows, total } = await consultarPagina(aplicarBusqueda(qb, ['p.nombre', 'p.apellido', 'p.isuId', 'p.pais'], l.q, porPais), l);
+    return {
+      total, rows: rows.map((p) => ({
+        ...p, nombreCompleto: `${p.apellido}, ${p.nombre}`, paisNombre: PAISES[p.pais] ?? p.pais,
+        estado: p.activa ? 'Activa' : 'Inactiva',
+      })),
+    };
   }
   find(id: number) { return this.repo.findOneBy({ id }); }
   remove(id: number) { return this.repo.delete(id).then(() => undefined); }

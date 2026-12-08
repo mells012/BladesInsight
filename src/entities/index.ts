@@ -1,5 +1,5 @@
 import {
-  Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique,
+  Column, Entity, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn, Unique,
 } from 'typeorm';
 
 const num = { to: (v?: number) => v, from: (v: string | number) => (v == null ? v : Number(v)) };
@@ -11,6 +11,22 @@ export class Usuario {
   @Column({ name: 'password_hash', length: 100 }) passwordHash: string;
   @Column({ length: 100 }) nombre: string;
   @Column({ length: 20, default: 'Aficionado' }) rol: 'Admin' | 'Aficionado';
+}
+
+/** Sesión activa (jti del JWT): permite revocar el acceso al cerrar sesión. */
+@Entity('sesiones')
+export class Sesion {
+  @PrimaryColumn({ length: 36 }) id: string;
+  @Column({ name: 'usuario_id' }) usuarioId: number;
+  @Column('bigint', { transformer: num }) expira: number; // epoch ms
+}
+
+/** Intentos fallidos de login por clave (IP): persistente, válido con varias instancias. */
+@Entity('login_intentos')
+export class IntentoLogin {
+  @PrimaryColumn({ length: 80 }) clave: string;
+  @Column() n: number;
+  @Column('bigint', { transformer: num }) hasta: number; // epoch ms
 }
 
 @Entity('temporadas')
@@ -80,6 +96,23 @@ export class ElementoPlaneado {
   @Column({ name: 'segunda_mitad', default: false }) segundaMitad: boolean;
 }
 
+/** Resultado histórico de una patinadora en un segmento: base de datos real del estimador y del análisis de brecha. */
+@Entity('resultados')
+@Unique(['competenciaId', 'patinadoraId', 'tipoPrograma'])
+export class Resultado {
+  @PrimaryGeneratedColumn() id: number;
+  @ManyToOne(() => Competencia) @JoinColumn({ name: 'competencia_id' }) competencia: Competencia;
+  @Column({ name: 'competencia_id' }) competenciaId: number;
+  @ManyToOne(() => Patinadora) @JoinColumn({ name: 'patinadora_id' }) patinadora: Patinadora;
+  @Column({ name: 'patinadora_id' }) patinadoraId: number;
+  @Column({ name: 'tipo_programa', length: 10 }) tipoPrograma: string; // Corto | Libre
+  @Column('decimal', { precision: 6, scale: 2, transformer: num }) tes: number;
+  @Column('decimal', { precision: 6, scale: 2, transformer: num }) pcs: number;
+  @Column('decimal', { precision: 5, scale: 2, default: 0, transformer: num }) deducciones: number;
+  /** Calculado en el servidor: TES + PCS − deducciones. Nunca se acepta del cliente. */
+  @Column('decimal', { precision: 6, scale: 2, transformer: num }) total: number;
+}
+
 export const ALL_ENTITIES = [
-  Usuario, Temporada, Competencia, Patinadora, Inscripcion, ProgramaPlaneado, ElementoPlaneado,
+  Usuario, Temporada, Competencia, Patinadora, Inscripcion, ProgramaPlaneado, ElementoPlaneado, Resultado, Sesion, IntentoLogin,
 ];

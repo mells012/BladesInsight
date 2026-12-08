@@ -7,7 +7,14 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "start:dev": "ts-node src/main.ts",
-    "dev:sqlite": "DB_TYPE=sqlite ts-node src/main.ts"
+    "dev:sqlite": "DB_TYPE=sqlite ts-node src/main.ts",
+    "test": "TS_NODE_PROJECT=tsconfig.test.json node --require ts-node/register --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "typeorm": "typeorm-ts-node-commonjs -d src/data-source.ts",
+    "migration:run": "npm run -s typeorm -- migration:run",
+    "migration:revert": "npm run -s typeorm -- migration:revert",
+    "migration:show": "npm run -s typeorm -- migration:show",
+    "migration:generate": "npm run -s typeorm -- migration:generate"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.0",
@@ -17,15 +24,13 @@
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.6",
     "hbs": "^4.2.0",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "mssql": "^11.0.1",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.20"
-  },
-  "optionalDependencies": {
-    "better-sqlite3": "^11.5.0"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -35,6 +40,7 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.23.1",
+    "better-sqlite3": "^12.11.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.6.0"
   },

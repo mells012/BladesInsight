@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CrudController, Field } from '../common/crud.controller';
+import { aplicarBusqueda, consultarPagina, ListaQuery } from '../common/paginacion';
 import { FormError, parseDate, str } from '../common/validators';
 import { Temporada } from '../entities';
 
@@ -17,7 +18,10 @@ export class TemporadasController extends CrudController {
   ];
   constructor(@InjectRepository(Temporada) private repo: Repository<Temporada>) { super(); }
 
-  rows() { return this.repo.find({ order: { fechaInicio: 'DESC' } }); }
+  async rows(l: ListaQuery) {
+    const qb = this.repo.createQueryBuilder('t').orderBy('t.fechaInicio', 'DESC').addOrderBy('t.id', 'DESC');
+    return consultarPagina(aplicarBusqueda(qb, ['t.nombre'], l.q), l);
+  }
   find(id: number) { return this.repo.findOneBy({ id }); }
   remove(id: number) { return this.repo.delete(id).then(() => undefined); }
 
