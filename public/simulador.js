@@ -1,4 +1,4 @@
-// Simulador de programa. El navegador solo guarda códigos y marcas: los valores y las reglas los calcula el servidor.
+// Simulador de programa. El navegador solo guarda códigos, marcas y GOE: los valores y las reglas los calcula el servidor.
 (function () {
   const $ = (id) => document.getElementById(id);
   const CLAVE = 'bladesinsight.simulador';
@@ -16,6 +16,7 @@
   } catch { /* almacenamiento no disponible o dañado: se empieza en blanco */ }
 
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(programas)); } catch { /* opcional */ } };
+  const conSigno = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2);
   const aviso = (msg) => { $('aviso').textContent = msg || ''; $('aviso').hidden = !msg; };
   const crear = (tag, texto, clase) => {
     const e = document.createElement(tag);
@@ -57,6 +58,9 @@
     });
     const datos = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(datos.message || 'No se pudo calcular el programa.'), { estado: res.status });
+    // Un servidor sin reiniciar tras actualizar el código responde sin los campos que esta pantalla necesita.
+    if (typeof datos.puntaje !== 'number')
+      throw new Error('El servidor tiene una versión anterior: reinícialo y recarga la página. Tu programa está guardado.');
     return datos;
   }
 
@@ -89,8 +93,32 @@
     return b;
   }
 
+  /** Control de GOE hipotético de un elemento (−5 a +5). */
+  function selectorGoe(el, i) {
+    const label = crear('label', 'GOE ', 'check');
+    const s = document.createElement('select');
+    for (let g = 5; g >= -5; g--) {
+      const o = crear('option', g > 0 ? `+${g}` : String(g).replace('-', '−'));
+      o.value = g;
+      o.selected = g === el.goe;
+      s.append(o);
+    }
+    s.id = `goe-${i}`;
+    s.setAttribute('aria-label', `GOE de ${el.codigo}`);
+    s.addEventListener('change', async () => {
+      const n = copia();
+      n[i].goe = Number(s.value);
+      if (!(await aplicar(n))) s.value = el.goe;
+      else $(`goe-${i}`).focus(); // la lista se vuelve a pintar: se conserva el foco para usar el teclado
+    });
+    label.append(s);
+    return label;
+  }
+
   function pintar(r) {
     $('total').textContent = r.total.toFixed(2);
+    $('total-goe').textContent = conSigno(r.totalGoe);
+    $('puntaje').textContent = r.puntaje.toFixed(2);
     $('usados').textContent = r.elementos.length;
     $('max').textContent = r.max;
     $('vacio').hidden = r.elementos.length > 0;
@@ -105,6 +133,7 @@
       const li = document.createElement('li');
       const extra = crear('div', undefined, 'extra');
       const marcas = crear('div', undefined, 'row');
+      marcas.append(selectorGoe(el, i));
       if (el.tipo === 'Salto') {
         const label = crear('label', undefined, 'check');
         const c = document.createElement('input');
@@ -128,7 +157,9 @@
       bajar.disabled = i === r.elementos.length - 1;
       acciones.append(subir, bajar, boton('Quitar', `Quitar ${el.codigo}`, () => aplicar(copia().filter((_, j) => j !== i)), 'link danger'));
       extra.append(marcas, acciones);
-      li.append(crear('strong', el.codigo), crear('span', el.valor.toFixed(2), 'valor'), extra);
+      const valor = crear('span', el.puntaje.toFixed(2), 'valor');
+      if (el.goe) valor.prepend(crear('small', `${el.valor.toFixed(2)} ${conSigno(el.puntosGoe)} = `, 'muted'));
+      li.append(crear('strong', el.codigo), valor, extra);
       return li;
     }));
   }

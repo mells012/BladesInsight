@@ -1,6 +1,7 @@
 import { detalleValores } from './estimacion';
-import { listarCatalogo, reglasElemento, resolverElemento } from './isu-sov';
+import { GOE_MAXIMO, listarCatalogo, reglasElemento, resolverElemento, valorGoe } from './isu-sov';
 import { analizarPrograma, MAX_ELEMENTOS } from './reglas-programa';
+import { redondear2 } from './validators';
 
 /** Lógica del simulador público: sin estado y sin base de datos. */
 export const MAX_ENTRADA = 20;      // más que cualquier programa válido; acota el trabajo por petición
@@ -11,8 +12,8 @@ export class EntradaInvalida extends Error {}
 type Segmento = keyof typeof MAX_ELEMENTOS;
 
 /**
- * Valida la entrada del navegador y calcula el programa. Del cliente solo se aceptan segmento, códigos y la marca de
- * segunda mitad: tipos y valores salen siempre del catálogo. El orden es el de la lista.
+ * Valida la entrada del navegador y calcula el programa. Del cliente solo se aceptan segmento, códigos, la marca de
+ * segunda mitad y el GOE hipotético: tipos y valores salen siempre del catálogo. El orden es el de la lista.
  */
 export function calcularPrograma(tipoPrograma: unknown, elementos: unknown) {
   if (tipoPrograma !== 'Corto' && tipoPrograma !== 'Libre') throw new EntradaInvalida('Elija programa corto o libre.');
@@ -24,8 +25,11 @@ export function calcularPrograma(tipoPrograma: unknown, elementos: unknown) {
     const codigo = typeof e?.codigo === 'string' ? e.codigo : '';
     const info = codigo.length <= MAX_LARGO_CODIGO ? resolverElemento(codigo) : null;
     if (!info) throw new EntradaInvalida(`«${codigo.slice(0, MAX_LARGO_CODIGO)}» no es un elemento del catálogo ISU.`);
+    const goe = e.goe ?? 0;
+    if (!Number.isInteger(goe) || Math.abs(goe) > GOE_MAXIMO)
+      throw new EntradaInvalida(`El GOE de ${codigo} debe ser un entero entre −${GOE_MAXIMO} y +${GOE_MAXIMO}.`);
     // El bonus solo existe en saltos: una marca en otro elemento se ignora.
-    return { codigo, tipo: info.tipo, valorBase: info.base, orden: i + 1, segundaMitad: e.segundaMitad === true && info.tipo === 'Salto' };
+    return { codigo, tipo: info.tipo, valorBase: info.base, orden: i + 1, segundaMitad: e.segundaMitad === true && info.tipo === 'Salto', goe: goe as number };
   });
 
   const detalle = detalleValores(plan, segmento);
@@ -37,11 +41,20 @@ export function calcularPrograma(tipoPrograma: unknown, elementos: unknown) {
     ...analisis.errores,
   ])];
 
-  return {
-    elementos: plan.map((e, i) => ({
+  const filas = plan.map((e, i) => {
+    const puntosGoe = valorGoe(e.codigo, e.goe);
+    return {
       codigo: e.codigo, tipo: e.tipo, valorBase: e.valorBase, segundaMitad: e.segundaMitad, ...detalle[i],
-    })),
-    total: Math.round(detalle.reduce((a, d) => a + d.valor, 0) * 100) / 100,
+      goe: e.goe, puntosGoe, puntaje: redondear2(detalle[i].valor + puntosGoe),
+    };
+  });
+  const sumar = (f: (x: (typeof filas)[number]) => number) => redondear2(filas.reduce((a, x) => a + f(x), 0));
+
+  return {
+    elementos: filas,
+    total: sumar((x) => x.valor),
+    totalGoe: sumar((x) => x.puntosGoe),
+    puntaje: sumar((x) => x.puntaje),
     max,
     errores,
     faltantes: analisis.faltantes,

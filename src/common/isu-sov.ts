@@ -139,6 +139,27 @@ export function resolverElemento(codigo: string): InfoElemento | null {
 /** Partes saltadoras (sin Eu) de un código de salto o combinación. */
 export const saltosDe = (codigo: string) => codigo.split('+').filter((p) => esSalto(p));
 
+export const GOE_MAXIMO = 5;
+const CHOREOS = ['ChSq1', 'ChSp1'];
+const PASO_GOE_CHOREO = 50; // centavos por cada punto de GOE en los elementos coreográficos
+
+/**
+ * Puntos que suma o resta un GOE (−5..+5) a un elemento limpio, según la Communication 2786:
+ * cada paso es el 10 % del valor base del catálogo (en los coreográficos, 0.50 fijos) y en combinaciones y secuencias
+ * de saltos se usa solo el salto de mayor valor. Ni el bonus de segunda mitad ni el «+REP» cambian el GOE
+ * (observación 5 de la tabla), por eso se parte siempre del valor del catálogo. Devuelve 0 si el código no existe.
+ */
+export function valorGoe(codigo: string, goe: number): number {
+  let paso: number;
+  if (CHOREOS.includes(codigo)) paso = PASO_GOE_CHOREO * Math.abs(goe);
+  else {
+    const saltos = saltosDe(codigo);
+    const base = saltos.length ? Math.max(...saltos.map((s) => centavos(CATALOGO.get(s)!.base))) : centavos(CATALOGO.get(codigo)?.base ?? 0);
+    paso = pct(base, 10 * Math.abs(goe));
+  }
+  return aValor(Math.sign(goe) * paso) || 0; // «|| 0» evita el −0
+}
+
 /**
  * Reglas de la Communication 2786 sobre quíntuples: no se permiten en el programa corto; en el libre solo
  * como saltos individuales (no en combinación ni secuencia). Devuelve el mensaje de error o null.

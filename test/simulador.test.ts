@@ -26,6 +26,17 @@ describe('simulador · cálculo', () => {
     assert.equal(r.elementos[1].valor, 5.19); // 5.90 × 0.8 = 4.72; × 1.1 = 5.19
     assert.equal(r.total, 11.09);
   });
+  it('suma el GOE al valor base; ni el bonus ni el +REP cambian el GOE', () => {
+    const r = calcularPrograma('Libre', [{ codigo: '3Lz', goe: 2 }, { codigo: '3Lz', segundaMitad: true, goe: 2 }, { codigo: 'ChSq1', goe: -1 }]);
+    assert.deepEqual(r.elementos.map((e) => e.puntosGoe), [1.18, 1.18, -0.5]);
+    assert.deepEqual(r.elementos.map((e) => e.puntaje), [7.08, 6.37, 3]);
+    assert.equal(r.total, 14.59);
+    assert.equal(r.totalGoe, 1.86);
+    assert.equal(r.puntaje, 16.45);
+  });
+  it('rechaza un GOE que no sea un entero entre −5 y +5', () => {
+    for (const goe of [6, -6, 1.5, '2', NaN]) assert.throws(() => calcularPrograma('Corto', [{ codigo: '2A', goe }]), EntradaInvalida);
+  });
   it('ignora valores y tipos enviados por el cliente, y el bonus fuera de saltos', () => {
     const r = calcularPrograma('Corto', [{ codigo: 'StSq4', valorBase: 99, tipo: 'Salto', segundaMitad: true }]);
     assert.equal(r.total, 4.1);
