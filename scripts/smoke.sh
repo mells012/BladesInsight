@@ -12,6 +12,9 @@ check() { # descripción, esperado, obtenido
 code() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
 
 check "ruta /admin sin sesión redirige" 302 "$(code $B/admin/patinadoras)"
+check "ruta /ADMIN (mayúsculas) sin sesión redirige" 302 "$(code $B/ADMIN/patinadoras)"
+check "simulador público" "Simulador de programa" "$(curl -s $B/simulador)"
+check "simulador: calcula en servidor (3Lz+3T = 10.1)" '"total":10.1,' "$(curl -s -b $J -H 'Content-Type: application/json' -d "{\"_csrf\":\"$T\",\"tipoPrograma\":\"Corto\",\"elementos\":[{\"codigo\":\"3Lz+3T\",\"valorBase\":99}]}" $B/simulador/calcular)"
 check "login correcto" 302 "$(code -b $J -c $J -d "_csrf=$T" -d "email=$E&password=$P" $B/login)"
 check "login incorrecto" 401 "$(code -b $J -d "_csrf=$T" -d "email=$E&password=mala" $B/login)"
 check "API sin sesión protegida" 401 "$(code $B/admin/api/patinadoras?pais=ECU)"

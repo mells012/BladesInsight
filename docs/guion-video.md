@@ -1,6 +1,6 @@
-# Guion del video — Administración que alimenta el core de BladesInsight
+# Guion del video — BladesInsight: simulador de programa y su administración
 
-**Duración objetivo:** 7 a 9 minutos · **Formato:** grabación de pantalla con voz (Loom o YouTube)
+**Duración objetivo:** 8 a 10 minutos · **Formato:** grabación de pantalla con voz (Loom o YouTube)
 **Cómo leerlo:** en cada bloque, **MOSTRAR** es lo que debe verse en pantalla y **DECIR** es el texto sugerido (puedes parafrasearlo con tus palabras).
 
 ---
@@ -14,8 +14,9 @@
   2. `src/common/crud.controller.ts`
   3. `src/admin/patinadoras.controller.ts`
   4. `src/admin/elementos-planeados.controller.ts`
-  5. `src/common/catalogos.ts`
+  5. `src/common/isu-sov.ts`
   6. `public/admin.js`
+- [ ] En el simulador (`/simulador`) deja la pantalla limpia: elimina los programas de prueba en **Mis programas**.
 - [ ] Ten a mano la contraseña del administrador (Render > Environment > `ADMIN_PASSWORD`). **No la dejes visible en pantalla.**
 - [ ] Decide los datos de la demostración y que **no existan ya** en producción (si ya probaste, usa otro código ISU):
 
@@ -33,12 +34,27 @@
 
 ## 1. Introducción y objetivo (0:00 – 0:45)
 
-**MOSTRAR:** la pantalla de login de la app o el README en GitHub (la portada con el título).
+**MOSTRAR:** la página `/simulador`.
 
 **DECIR:**
-> "Hola, soy Mell Arguello. Este es BladesInsight, una plataforma que estima las puntuaciones del patinaje artístico individual femenino senior y calcula qué necesita una patinadora para ganarle a otra. El core aprobado es el motor de estimación y análisis de brecha. Ese motor necesita datos maestros bien cargados: patinadoras, competencias, inscripciones y, sobre todo, el programa que cada patinadora planea ejecutar con el valor base de cada elemento. Este módulo de administración es el que carga y protege esos datos."
+> "Hola, soy Mell Arguello. Este es BladesInsight, una herramienta para que quien es aficionado al patinaje artístico entienda cómo se construye y se puntúa un programa femenino senior, sin memorizar el reglamento. Tiene dos partes: un simulador público, donde se arma un programa y se prueba cómo cambia la puntuación, y un módulo de administración que gestiona datos maestros: patinadoras, competencias, inscripciones y programas planeados."
 
-**Idea clave a transmitir:** la administración no es un adorno; sin sus datos el estimador no puede calcular el TES esperado.
+**Idea clave a transmitir:** el simulador y la administración usan el mismo catálogo ISU y las mismas reglas.
+
+---
+
+## Demostración del simulador (después de la introducción, unos 2 minutos)
+
+**MOSTRAR (en `/simulador`, sin iniciar sesión):**
+1. Abre **¿Qué significan los términos?** unos segundos.
+2. En **Programa corto** añade `2A`, `3Lz` y la combinación `3F+3T` (usa **+ Combinar con otro salto**). Señala los dropdowns en cascada, el nombre de cada elemento, el valor base, lo que falta con su explicación y la barra de tiempo.
+3. Completa con `FCSp4`, `LSp4`, `CCoSp4` y `StSq4` hasta ver **¡Programa completo y válido!** (34.00).
+4. Marca **2ª mitad** en `3F+3T`: sube a 34.95.
+5. Ponle nombre y pulsa **Guardar y calificar**. Pon GOE −5 al `2A` y +2 al `3F+3T`: el puntaje queda en 34.36.
+6. Pulsa **Guardar como copia**, cambia un GOE y abre **Mis programas** para comparar las versiones.
+
+**DECIR:**
+> "Armo un programa eligiendo elementos y el servidor calcula el valor y avisa de cada regla incumplida, explicada en palabras sencillas. Después juego a juez: cambio la nota de ejecución y veo cómo se mueve el puntaje de cada elemento y del programa. Los valores y las reglas salen del reglamento ISU 2026/27; el tiempo por elemento es una estimación mía, y así se indica en pantalla. Los programas se guardan en el navegador, sin cuenta."
 
 ---
 
@@ -61,10 +77,10 @@
 
 ## 3. Qué datos alimentan al core (2:00 – 2:45)
 
-**MOSTRAR:** inicia sesión en la app (cuida que no se vea la contraseña) y deja el **panel principal** con las seis tarjetas.
+**MOSTRAR:** inicia sesión en la app (cuida que no se vea la contraseña) y deja el **panel principal** con el resumen de datos.
 
 **DECIR:**
-> "El panel muestra los seis grupos de datos. Para estimar a una patinadora en una competencia próxima, el core necesita tres cosas: que esté **inscrita** en la competencia, que tenga un **programa planeado** para el segmento, y los **elementos** de ese programa con su valor base. La suma de valores base es la dificultad del programa, y es la base del TES esperado. Por eso las pantallas de administración están pensadas para dejar esos datos coherentes."
+> "El panel resume los datos maestros. Para estimar a una patinadora en una competencia próxima, el core necesita tres cosas: que esté **inscrita** en la competencia, que tenga un **programa planeado** para el segmento, y los **elementos** de ese programa con su valor base. La suma de valores base es la dificultad del programa, y es la base del TES esperado. Por eso las pantallas de administración están pensadas para dejar esos datos coherentes."
 
 **MOSTRAR (opcional, 15 s):** menú superior: Temporadas, Competencias, Patinadoras, Inscripciones, Programas, Elementos.
 
@@ -79,7 +95,7 @@
 4. Vuelve a iniciar sesión.
 
 **DECIR:**
-> "Todo lo que cuelga de `/admin` está protegido por un guard global: sin sesión, el sistema redirige al login. La contraseña se guarda cifrada con bcrypt, la sesión es un token JWT en una cookie `httpOnly`, y hay un límite de cinco intentos fallidos por IP. Las rutas JSON de los dropdowns también están protegidas."
+> "El simulador es público, pero todo lo que cuelga de `/admin` está protegido por un guard global: sin sesión, el sistema redirige al login. La contraseña se guarda cifrada con bcrypt, la sesión es un token JWT en una cookie `httpOnly`, y hay un límite de cinco intentos fallidos por IP. Las rutas JSON de los dropdowns también están protegidas."
 
 ---
 
@@ -127,7 +143,7 @@ Primero crea el programa: **Programas planeados > Nuevo** → País Ecuador → 
 
 ---
 
-## 6. Validaciones en el back-end — Requisito 1 (5:15 – 7:45)
+## 6. Validaciones en el back-end — Requisito 1 (5:15 – 7:45, sin contar la demostración del simulador)
 
 **DECIR (introducción, 15 s):**
 > "Ahora la parte más importante: los datos sensibles se validan en el servidor antes de grabarse. Las validaciones del navegador se pueden saltar, así que el servidor no confía en nada de lo que envía el formulario. Hay dos datos sensibles para el core."
@@ -153,7 +169,7 @@ Primero crea el programa: **Programas planeados > Nuevo** → País Ecuador → 
 
 **¿Por qué es sensible?** El valor base de cada elemento es lo que mide la dificultad del programa y alimenta directamente el TES esperado. Un valor alterado cambiaría las estimaciones y la brecha.
 
-**MOSTRAR (código):** abre `src/common/catalogos.ts` y señala `SALTOS_BASE` y la función `resolverElemento`. Luego `elementos-planeados.controller.ts`, la parte de `save()` donde se usa `resolverElemento(codigo)` y se guarda `info.base` (nunca `body.valorBase`).
+**MOSTRAR (código):** abre `src/common/isu-sov.ts` y señala la tabla `SALTOS` y la función `resolverElemento`. Luego `elementos-planeados.controller.ts`, la parte de `save()` donde se usa `resolverElemento(codigo)` y se guarda `info.base` (nunca `body.valorBase`).
 
 **MOSTRAR (demostración, en la app):** **Elementos planeados > Nuevo**:
 1. Elige País > Patinadora > Programa. Orden `1`, código `2A`. Guarda → en la lista aparece **tipo Salto, valor base 3.30**.
@@ -163,10 +179,10 @@ Primero crea el programa: **Programas planeados > Nuevo** → País Ecuador → 
    ```
    Guarda. En la lista aparece **10.10**, no 99.
 3. Nuevo elemento: orden `3`, código `9Z` → error **"Código de elemento no reconocido…"**.
-4. (Opcional) Orden `4`, código `3F`, marca "segunda mitad" en un programa **Corto** → error de que el bonus solo aplica al libre.
+4. (Opcional) Orden `4`, código `LSp4`, marca "segunda mitad" → error de que el bonus solo aplica a saltos.
 
 **DECIR:**
-> "El valor base nunca se acepta del cliente. El formulario ni siquiera tiene ese campo. Incluso si alguien lo inyecta a mano, como acabo de hacer desde las herramientas del navegador con un 99, el servidor lo ignora y calcula el valor desde el catálogo ISU: 3Lz más 3T da 10.10. El servidor también determina el tipo de elemento y valida el orden, el máximo de elementos por segmento y que el bonus de segunda mitad aplique solo a saltos del programa libre."
+> "El valor base nunca se acepta del cliente. El formulario ni siquiera tiene ese campo. Incluso si alguien lo inyecta a mano, como acabo de hacer desde las herramientas del navegador con un 99, el servidor lo ignora y calcula el valor desde el catálogo ISU: 3Lz más 3T da 10.10. El servidor también determina el tipo de elemento y valida el orden, el máximo de elementos por segmento y que el bonus de segunda mitad aplique solo a los últimos saltos."
 
 ### 6.3 Coherencia de las claves foráneas (7:30 – 7:45, solo si hay tiempo)
 
@@ -182,7 +198,7 @@ Primero crea el programa: **Programas planeados > Nuevo** → País Ecuador → 
 **MOSTRAR:** la lista de **Elementos planeados** con los tres elementos de Ana (`2A`, `3Lz+3T`, `FCSp4`), y si quieres, el ejemplo numérico de la sección 2.6 del documento de análisis.
 
 **DECIR:**
-> "Con estos datos el core ya puede trabajar: Ana está inscrita en la competencia, tiene un programa corto planeado y sus elementos suman un valor base de 3.30 más 10.10 más 3.20. A ese valor base el estimador le suma el GOE esperado, calculado con su historial, para obtener el TES esperado. Y el análisis de brecha parte de esos mismos números."
+> "Con estos datos el estimador puede trabajar: Ana está inscrita en la competencia y tiene un programa corto planeado cuyos elementos suman un valor base conocido. El estimador calcula el puntaje esperado como un promedio ponderado de sus resultados anteriores, y la brecha compara ese historial con el valor base del plan."
 
 ---
 
@@ -197,7 +213,7 @@ Primero crea el programa: **Programas planeados > Nuevo** → País Ecuador → 
 > "El código está versionado en Git y publicado en GitHub, con un README que explica la arquitectura, los dos requisitos y cómo ejecutarlo. El despliegue está en Render, con un archivo `render.yaml` que crea el servicio y la base PostgreSQL, y define las variables de producción: el secreto del token y la contraseña del administrador se generan automáticamente. La aplicación está disponible en esta URL."
 
 **Cierre:**
-> "Con esto, la administración queda lista para alimentar el core de BladesInsight con datos coherentes y validados. Gracias."
+> "Con esto, BladesInsight permite aprender cómo se arma y se puntúa un programa, sobre datos y reglas validados en el servidor. Gracias."
 
 ---
 
