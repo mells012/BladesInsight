@@ -1,7 +1,20 @@
-<h1>Panel de administración</h1>
-<p class="muted">Datos maestros que alimentan el core de BladesInsight (estimador y análisis de brecha).</p>
+<section class="hero">
+  <div class="wrap">
+    <h1 class="display"><small>Panel de</small> administración</h1>
+    <p>Datos maestros que alimentan el core de BladesInsight (estimador y análisis de brecha).</p>
+  </div>
+</section>
+<div class="features">
+  {{#each destacadas}}
+  <a class="feature" href="{{href}}">
+    <img src="/img/{{img}}.svg" alt="">
+    <span class="feature-label"><strong>{{n}}</strong>{{label}}</span>
+  </a>
+  {{/each}}
+</div>
+<h2 class="section-title">Datos maestros</h2>
 <div class="grid">
   {{#each stats}}
-  <a class="card stat" href="{{href}}"><strong>{{n}}</strong><span>{{label}}</span></a>
+  <a class="card stat" href="{{href}}"><strong>{{n}}</strong><span>{{label}}</span><em aria-hidden="true">→</em></a>
   {{/each}}
 </div>

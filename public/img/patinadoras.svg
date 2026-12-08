@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 440" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f9ff"/><stop offset="1" stop-color="#c4dbf3"/></linearGradient></defs>
+<rect width="300" height="440" fill="url(#ice)"/>
+<path d="M-20 330C60 280 220 290 320 340" fill="none" stroke="#e0777d" stroke-width="3" opacity=".45"/>
+<path d="M-20 392C90 350 200 360 320 410" fill="none" stroke="#4a78b5" stroke-width="2" opacity=".35"/>
+<g transform="translate(150 190) rotate(-14)">
+<path d="M-58-112h62c0 52 6 80 34 94c34 12 58 22 62 50v14H-64c-8-34-4-62 4-90c4-22 2-44-2-68z" fill="#fff" stroke="#14286e" stroke-width="6" stroke-linejoin="round"/>
+<path d="M-10-92l28 12M-8-68l30 12M-4-44l34 12M4-22l36 10" stroke="#0d8fd8" stroke-width="5" stroke-linecap="round"/>
+<path d="M-64 46h164v14H-64z" fill="#14286e"/>
+<path d="M-44 60v24M62 60v24" stroke="#8a9bb8" stroke-width="10"/>
+<path d="M-72 88H92c20 0 30-10 30-24" fill="none" stroke="#6d7f9f" stroke-width="9" stroke-linecap="round"/>
+<path d="M92 76l14 6M96 66l16 4" stroke="#6d7f9f" stroke-width="4"/></g>
+</svg>
