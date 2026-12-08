@@ -16,7 +16,9 @@ export class AdminGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
     const res = ctx.switchToHttp().getResponse();
-    if (!req.path.startsWith('/admin')) return true;
+    // Express enruta sin distinguir mayúsculas (/ADMIN llega al mismo controlador): se compara en minúsculas.
+    const ruta = String(req.path).toLowerCase();
+    if (!ruta.startsWith('/admin')) return true;
     try {
       const p: any = jwt.verify(req.cookies?.token ?? '', SECRET);
       if (p.rol !== 'Admin' || !p.jti) throw new Error('rol');
@@ -25,7 +27,7 @@ export class AdminGuard implements CanActivate {
       req.user = { id: p.sub, nombre: p.nombre, email: p.email };
       return true;
     } catch {
-      if (req.path.startsWith('/admin/api')) res.status(401).json({ error: 'No autenticado' });
+      if (ruta.startsWith('/admin/api')) res.status(401).json({ error: 'No autenticado' });
       else res.redirect('/login');
       return false;
     }
