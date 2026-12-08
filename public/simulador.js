@@ -69,7 +69,7 @@
     const datos = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(datos.message || 'No se pudo calcular el programa.'), { estado: res.status });
     // Un servidor sin reiniciar tras actualizar el código responde sin los campos que esta pantalla necesita.
-    if (typeof datos.puntaje !== 'number')
+    if (typeof datos.puntaje !== 'number' || !datos.duracion)
       throw new Error('El servidor tiene una versión anterior: reinícialo y recarga la página. Tu programa está guardado.');
     return datos;
   }
@@ -114,7 +114,27 @@
     return b;
   }
 
+  const minutos = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+  function pintarTiempo({ estimada, limite, tolerancia }) {
+    const exceso = estimada - (limite + tolerancia);
+    $('tiempo').max = limite;
+    $('tiempo').value = Math.min(estimada, limite);
+    $('tiempo-texto').textContent = `≈ ${minutos(estimada)} de ${minutos(limite)} (±${tolerancia} s). ` + (exceso > 0
+      ? `Probablemente no cabe: se pasa unos ${exceso} s.`
+      : estimada < limite ? `Quedan unos ${limite - estimada} s para transiciones y coreografía.` : 'Queda muy justo.');
+    $('tiempo-texto').classList.toggle('danger', exceso > 0);
+  }
+
+  /** Aviso del reglamento con su explicación sin jerga debajo. */
+  function itemAviso(mensaje, explicacion) {
+    const li = crear('li', mensaje);
+    if (explicacion) li.append(crear('small', explicacion, 'explicacion'));
+    return li;
+  }
+
   function pintar(r) {
+    pintarTiempo(r.duracion);
     $('total').textContent = r.total.toFixed(2);
     $('usados').textContent = r.elementos.length;
     $('max').textContent = r.max;
@@ -123,7 +143,14 @@
     $('completo').hidden = !r.completo;
     for (const id of ['errores', 'faltantes']) {
       $(id).hidden = !r[id].length;
-      $(id).querySelector('ul').replaceChildren(...r[id].map((m) => crear('li', m)));
+      // Una misma explicación no se repite debajo de varios avisos.
+      const vistas = new Set();
+      $(id).querySelector('ul').replaceChildren(...r[id].map((m) => {
+        const e = r.explicaciones[m];
+        const nueva = e && !vistas.has(e);
+        vistas.add(e);
+        return itemAviso(m, nueva ? e : '');
+      }));
     }
 
     $('programa').replaceChildren(...r.elementos.map((el, i) => {
@@ -153,7 +180,9 @@
       bajar.disabled = i === r.elementos.length - 1;
       acciones.append(subir, bajar, boton('Quitar', `Quitar ${el.codigo}`, () => aplicar(copia().filter((_, j) => j !== i)), 'link danger'));
       extra.append(marcas, acciones);
-      li.append(crear('strong', el.codigo), crear('span', el.valor.toFixed(2), 'valor'), extra);
+      const titulo = crear('div');
+      titulo.append(crear('strong', el.codigo), crear('small', el.nombre, 'nombre muted'));
+      li.append(titulo, crear('span', el.valor.toFixed(2), 'valor'), extra);
       return li;
     }));
   }
@@ -221,6 +250,7 @@
       nombre.append(crear('strong', el.codigo));
       if (el.bonus) nombre.append(crear('small', ' bonus ×1.1', 'muted'));
       if (el.repetido) nombre.append(crear('small', ' repetido ×0.8', 'muted'));
+      nombre.append(crear('small', el.nombre, 'nombre muted'));
       const goe = crear('td');
       goe.append(selectorGoe(el, i));
       tr.append(crear('td', i + 1), nombre, crear('td', el.valor.toFixed(2)), goe,

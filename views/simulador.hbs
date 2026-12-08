@@ -25,6 +25,18 @@
       <button type="button" data-vista="calificar" aria-pressed="false">2. Calificar con GOE</button>
     </nav>
 
+    <details class="glosario">
+      <summary>¿Qué significan los términos?</summary>
+      <dl>
+        <dt>Código de salto</dt><dd>El número son las vueltas y las letras el salto: 3Lz es un triple Lutz. Un «+» une saltos seguidos.</dd>
+        <dt>Saltos</dt><dd>T = Toe loop, S = Salchow, Lo = Loop, F = Flip, Lz = Lutz, A = Axel (el más difícil: lleva media vuelta extra).</dd>
+        <dt>Giros</dt><dd>Sp significa giro. Posturas: de pie (U), layback (L, espalda arqueada), camel (C, en avión) y sit (S, sentado). Una F delante indica que entra con un salto (volante).</dd>
+        <dt>Nivel</dt><dd>De B (básico) a 4: cuanto más difícil la ejecución del giro o los pasos, más nivel.</dd>
+        <dt>Valor base</dt><dd>Los puntos que vale intentar el elemento, antes de juzgar cómo salió.</dd>
+        <dt>GOE</dt><dd>La nota de ejecución de los jueces, de −5 a +5: suma o resta puntos al valor base.</dd>
+      </dl>
+    </details>
+
     <p id="aviso" class="alert err" role="alert" hidden></p>
 
     <div id="vista-armar">
@@ -65,14 +77,20 @@
         <h2>Resultado</h2>
         <p class="total"><strong id="total">0.00</strong> <span class="muted">valor base</span></p>
         <p><span id="usados">0</span> de <span id="max">7</span> elementos</p>
-        <p id="completo" class="alert ok" hidden>¡Programa completo y válido!</p>
-        <div id="errores" class="alert err" hidden><strong>Reglas que incumples</strong><ul></ul></div>
-        <div id="faltantes" hidden><strong>Te falta</strong><ul></ul></div>
         <div class="field guardar">
           <label for="nombre">Nombre del programa</label>
           <input id="nombre" type="text" maxlength="60" placeholder="Ej.: Mi corto de práctica">
         </div>
         <button type="button" class="btn" id="guardar">Guardar y calificar</button>
+        <div class="tiempo">
+          <strong>Tiempo (estimación orientativa)</strong>
+          <progress id="tiempo" value="0" max="160" aria-label="Tiempo estimado del programa"></progress>
+          <p id="tiempo-texto"></p>
+          <p class="muted">La ISU fija la duración del programa, no la de cada elemento: los segundos por elemento son un supuesto de esta herramienta.</p>
+        </div>
+        <p id="completo" class="alert ok" hidden>¡Programa completo y válido!</p>
+        <div id="errores" class="alert err" hidden><strong>Reglas que incumples</strong><ul></ul></div>
+        <div id="faltantes" hidden><strong>Te falta</strong><ul></ul></div>
       </aside>
     </div>
     </div>

@@ -1,6 +1,9 @@
 import { detalleValores } from './estimacion';
 import { GOE_MAXIMO, listarCatalogo, reglasElemento, resolverElemento, valorGoe } from './isu-sov';
 import { analizarPrograma, MAX_ELEMENTOS } from './reglas-programa';
+import {
+  DURACION, explicar, NOMBRE_GIRO, NOMBRE_ROTACION, NOMBRE_SALTO, nombreElemento, nombreNivel, segundosElemento, TOLERANCIA,
+} from './simulador-ayuda';
 import { redondear2 } from './validators';
 
 /** Lógica del simulador público: sin estado y sin base de datos. */
@@ -46,6 +49,7 @@ export function calcularPrograma(tipoPrograma: unknown, elementos: unknown) {
     return {
       codigo: e.codigo, tipo: e.tipo, valorBase: e.valorBase, segundaMitad: e.segundaMitad, ...detalle[i],
       goe: e.goe, puntosGoe, puntaje: redondear2(detalle[i].valor + puntosGoe),
+      nombre: nombreElemento(e.codigo),
     };
   });
   const sumar = (f: (x: (typeof filas)[number]) => number) => redondear2(filas.reduce((a, x) => a + f(x), 0));
@@ -58,26 +62,18 @@ export function calcularPrograma(tipoPrograma: unknown, elementos: unknown) {
     max,
     errores,
     faltantes: analisis.faltantes,
+    explicaciones: Object.fromEntries([...errores, ...analisis.faltantes].map((m) => [m, explicar(m)])),
+    // Orientativo: no interviene en la validez del programa.
+    duracion: { estimada: plan.reduce((a, e) => a + segundosElemento(e.codigo), 0), limite: DURACION[segmento], tolerancia: TOLERANCIA },
     completo: errores.length === 0 && analisis.faltantes.length === 0,
   };
 }
-
-const NOMBRE_SALTO: Record<string, string> = { T: 'Toe loop', S: 'Salchow', Lo: 'Loop', F: 'Flip', Lz: 'Lutz', A: 'Axel' };
-const NOMBRE_ROTACION = ['', 'simple', 'doble', 'triple', 'cuádruple', 'quíntuple'];
-const NOMBRE_GIRO: Record<string, string> = {
-  USp: 'De pie (upright)', LSp: 'Layback / sideways', CSp: 'Camel', SSp: 'Sit',
-  FUSp: 'Volante de pie', FLSp: 'Volante layback', FCSp: 'Volante camel', FSSp: 'Volante sit',
-  CUSp: 'Con cambio de pie, de pie', CLSp: 'Con cambio de pie, layback', CCSp: 'Con cambio de pie, camel', CSSp: 'Con cambio de pie, sit',
-  FCUSp: 'Volante con cambio de pie, de pie', FCLSp: 'Volante con cambio de pie, layback',
-  FCCSp: 'Volante con cambio de pie, camel', FCSSp: 'Volante con cambio de pie, sit',
-  CoSp: 'Combinación', FCoSp: 'Combinación volante', CCoSp: 'Combinación con cambio de pie', FCCoSp: 'Combinación volante con cambio de pie',
-};
 
 export interface Opcion { codigo: string; nombre: string; valor: number }
 export interface Grupo { id: string; nombre: string; opciones: Opcion[] }
 export interface Categoria { id: string; nombre: string; grupos: Grupo[] }
 
-const nivel = (n: string) => (n === 'B' ? 'Nivel básico' : `Nivel ${n}`);
+const nivel = (n: string) => nombreNivel(n).replace('n', 'N');
 
 /** Catálogo agrupado para los dropdowns en cascada: categoría → elemento → rotaciones o nivel. */
 export function catalogoAgrupado(): Categoria[] {
