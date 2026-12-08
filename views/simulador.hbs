@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador de programa · BladesInsight</title>
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/simulador.css">
+</head>
+<body data-csrf="{{csrfToken}}">
+  <header class="top">
+    <a class="brand" href="/simulador">BladesInsight <span>Simulador</span></a>
+    <nav></nav>
+    <a class="sim-admin" href="/login">Administración</a>
+  </header>
+  <main>
+    <h1>Arma tu programa</h1>
+    <p class="muted">Mujeres Senior, temporada 2026/27. Valores base de la ISU Communication 2786.</p>
+
+    <div class="row" role="group" aria-label="Segmento">
+      <button type="button" class="btn" data-segmento="Corto" aria-pressed="true">Programa corto</button>
+      <button type="button" class="btn ghost" data-segmento="Libre" aria-pressed="false">Programa libre</button>
+    </div>
+
+    <p id="aviso" class="alert err" role="alert" hidden></p>
+
+    <div class="sim">
+      <section class="card" aria-labelledby="t-agregar">
+        <h2 id="t-agregar">Agregar elemento</h2>
+        <div class="field"><label for="categoria">Tipo</label><select id="categoria"></select></div>
+        <div class="field"><label for="grupo">Elemento</label><select id="grupo"></select></div>
+        <div class="field"><label for="opcion">Rotaciones o nivel</label><select id="opcion"></select></div>
+
+        <div id="combo" class="combo">
+          <p id="combo-actual" class="muted"></p>
+          <label class="check"><input type="checkbox" id="euler"> Con Euler antes de este salto</label>
+          <label class="check"><input type="checkbox" id="secuencia"> Es una secuencia de saltos</label>
+          <div class="row">
+            <button type="button" class="btn ghost" id="combinar">+ Combinar con otro salto</button>
+            <button type="button" class="link danger" id="cancelar" hidden>Cancelar combinación</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn" id="agregar">Añadir al programa</button>
+      </section>
+
+      <section class="card" aria-labelledby="t-programa">
+        <h2 id="t-programa">Tu programa</h2>
+        <p id="vacio" class="muted">Todavía no hay elementos.</p>
+        <ol id="programa" class="lista"></ol>
+        <button type="button" class="link danger" id="vaciar" hidden>Vaciar programa</button>
+      </section>
+
+      <aside class="card" aria-live="polite">
+        <h2>Resultado</h2>
+        <p class="total"><strong id="total">0.00</strong> <span class="muted">valor base</span></p>
+        <p><span id="usados">0</span> de <span id="max">7</span> elementos</p>
+        <p id="completo" class="alert ok" hidden>¡Programa completo y válido!</p>
+        <div id="errores" class="alert err" hidden><strong>Reglas que incumples</strong><ul></ul></div>
+        <div id="faltantes" hidden><strong>Te falta</strong><ul></ul></div>
+      </aside>
+    </div>
+    <noscript><p class="alert err">El simulador necesita JavaScript.</p></noscript>
+  </main>
+  <script src="/simulador.js"></script>
+</body>
+</html>

@@ -71,6 +71,10 @@ Al editar, las cascadas se precargan con la selección guardada.
 - **PCS (componentes de programa):** el tope aceptado al registrar resultados es el máximo teórico `3 componentes × 10 × factor` = **39.90 en el corto y 80.10 en el libre** (Mujeres; factores 1.33 y 2.67 de la Communication 2786). Los **3 componentes** los confirmó la titular del proyecto (no constan en los documentos cargados) y el máximo de 10 puntos por componente es el de la escala ISU. El TES conserva cotas propias razonables (80 corto / 140 libre), no oficiales.
 - **Fuera de alcance:** el *Technical Panel Handbook* no cubre otras categorías (hombres, junior), que tienen reglas distintas.
 
+## Simulador de programa (público)
+
+`/simulador` permite armar un programa corto o libre de Mujeres Senior sin cuenta: muestra el valor base total, los elementos que faltan y las reglas incumplidas. Los cálculos los hace el servidor (`src/common/simulador.ts`, que reutiliza el catálogo y las reglas de abajo); el navegador solo guarda los códigos elegidos. No usa la base de datos.
+
 ## Listados: paginación y búsqueda
 
 Todos los listados (`/admin/*`) paginan y filtran **en la base de datos**, no en memoria, así que siguen rápidos con muchos registros (`src/common/paginacion.ts`).

@@ -13,6 +13,7 @@ import { InscripcionesController } from './admin/inscripciones.controller';
 import { ProgramasPlaneadosController } from './admin/programas-planeados.controller';
 import { ElementosPlaneadosController } from './admin/elementos-planeados.controller';
 import { ResultadosController } from './admin/resultados.controller';
+import { SimuladorController } from './simulador/simulador.controller';
 
 @Module({
   imports: [TypeOrmModule.forRoot(dbConfig()), TypeOrmModule.forFeature(ALL_ENTITIES)],
@@ -20,7 +21,7 @@ import { ResultadosController } from './admin/resultados.controller';
     AuthController, DashboardController, ApiController,
     TemporadasController, CompetenciasController, PatinadorasController,
     InscripcionesController, ProgramasPlaneadosController, ElementosPlaneadosController,
-    ResultadosController,
+    ResultadosController, SimuladorController,
   ],
   // Orden: primero autenticación, luego CSRF.
   providers: [SeedService, { provide: APP_GUARD, useClass: AdminGuard }, { provide: APP_GUARD, useClass: CsrfGuard }],
