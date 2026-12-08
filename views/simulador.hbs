@@ -14,15 +14,25 @@
     <a class="sim-admin" href="/login">Administración</a>
   </header>
   <main>
-    <h1>Arma tu programa</h1>
+    <div class="bar titulo">
+      <h1>Simulador de programa</h1>
+      <button type="button" class="btn ghost" data-vista="mis" aria-pressed="false">Mis programas</button>
+    </div>
     <p class="muted">Mujeres Senior, temporada 2026/27. Valores base de la ISU Communication 2786.</p>
 
+    <nav class="pasos" aria-label="Pasos">
+      <button type="button" data-vista="armar" aria-pressed="true">1. Armar</button>
+      <button type="button" data-vista="calificar" aria-pressed="false">2. Calificar con GOE</button>
+    </nav>
+
+    <p id="aviso" class="alert err" role="alert" hidden></p>
+
+    <div id="vista-armar">
+    <p id="editando" class="alert ok" hidden><span id="editando-texto"></span> <button type="button" class="link danger" id="cancelar-edicion">Cancelar edición</button></p>
     <div class="row" role="group" aria-label="Segmento">
       <button type="button" class="btn" data-segmento="Corto" aria-pressed="true">Programa corto</button>
       <button type="button" class="btn ghost" data-segmento="Libre" aria-pressed="false">Programa libre</button>
     </div>
-
-    <p id="aviso" class="alert err" role="alert" hidden></p>
 
     <div class="sim">
       <section class="card" aria-labelledby="t-agregar">
@@ -53,14 +63,43 @@
 
       <aside class="card" aria-live="polite">
         <h2>Resultado</h2>
-        <p class="total"><strong id="puntaje">0.00</strong> <span class="muted">puntaje técnico</span></p>
-        <p>Valor base <strong id="total">0.00</strong> · GOE <strong id="total-goe">0.00</strong></p>
+        <p class="total"><strong id="total">0.00</strong> <span class="muted">valor base</span></p>
         <p><span id="usados">0</span> de <span id="max">7</span> elementos</p>
         <p id="completo" class="alert ok" hidden>¡Programa completo y válido!</p>
         <div id="errores" class="alert err" hidden><strong>Reglas que incumples</strong><ul></ul></div>
         <div id="faltantes" hidden><strong>Te falta</strong><ul></ul></div>
-        <p class="muted">El GOE es hipotético: prueba qué pasa si un elemento sale mejor o peor. No incluye caídas, deducciones ni componentes.</p>
+        <div class="field guardar">
+          <label for="nombre">Nombre del programa</label>
+          <input id="nombre" type="text" maxlength="60" placeholder="Ej.: Mi corto de práctica">
+        </div>
+        <button type="button" class="btn" id="guardar">Guardar y calificar</button>
       </aside>
+    </div>
+    </div>
+
+    <div id="vista-calificar" hidden>
+      <p id="sin-guardados" class="muted">Todavía no tienes programas guardados. Ármalo en el paso 1 y pulsa «Guardar y calificar».</p>
+      <div id="calificador" hidden>
+        <div class="abrir">
+          <div class="field"><label for="guardado">Abrir programa</label><select id="guardado"></select></div>
+          <button type="button" class="btn ghost" id="copiar">Guardar como copia</button>
+          <button type="button" class="link" id="goe-cero">Poner todos los GOE en 0</button>
+          <button type="button" class="link danger" id="borrar">Eliminar programa</button>
+        </div>
+        <p class="muted">Los GOE se guardan solos en el programa abierto. Para conservar esta versión y probar otra, usa «Guardar como copia».</p>
+        <p id="estado-guardado" class="muted"></p>
+        <table class="hoja">
+          <thead><tr><th scope="col">#</th><th scope="col">Elemento</th><th scope="col">Base</th><th scope="col">GOE</th><th scope="col">Puntos GOE</th><th scope="col">Puntaje</th></tr></thead>
+          <tbody id="hoja"></tbody>
+          <tfoot><tr><th scope="row" colspan="2">Programa completo</th><td id="hoja-base">0.00</td><td></td><td id="hoja-goe">0.00</td><td id="hoja-puntaje">0.00</td></tr></tfoot>
+        </table>
+        <p class="muted">El GOE es hipotético: prueba qué pasa si un elemento sale mejor o peor. No incluye caídas, deducciones ni componentes.</p>
+      </div>
+    </div>
+    <div id="vista-mis" hidden>
+      <button type="button" class="btn" id="nuevo">+ Nuevo programa</button>
+      <p id="sin-mis" class="muted">Todavía no tienes programas guardados. Ármalo en el paso 1 y pulsa «Guardar y calificar».</p>
+      <div id="mis"></div>
     </div>
     <noscript><p class="alert err">El simulador necesita JavaScript.</p></noscript>
   </main>

@@ -73,7 +73,7 @@ Al editar, las cascadas se precargan con la selección guardada.
 
 ## Simulador de programa (público)
 
-`/simulador` permite armar un programa corto o libre de Mujeres Senior sin cuenta: muestra el valor base total, los elementos que faltan y las reglas incumplidas. A cada elemento se le puede poner un GOE hipotético (−5 a +5) para ver el puntaje técnico: 10 % del valor base por paso (0.50 en los coreográficos), sobre el salto más difícil en combinaciones (`valorGoe`, verificado contra la tabla oficial en `test/goe-sov.test.ts`). Los cálculos los hace el servidor (`src/common/simulador.ts`, que reutiliza el catálogo y las reglas de abajo); el navegador solo guarda los códigos elegidos. No usa la base de datos.
+`/simulador` permite armar un programa corto o libre de Mujeres Senior sin cuenta: muestra el valor base total, los elementos que faltan y las reglas incumplidas. El programa armado se guarda con un nombre y en el paso «Calificar» se abre en su orden para ponerle a cada elemento un GOE hipotético (−5 a +5) y ver el puntaje técnico por elemento y total (el apartado «Mis programas» lista cada programa con sus versiones de GOE y permite crear, editar, renombrar y eliminar): 10 % del valor base por paso (0.50 en los coreográficos), sobre el salto más difícil en combinaciones (`valorGoe`, verificado contra la tabla oficial en `test/goe-sov.test.ts`). Los cálculos los hace el servidor (`src/common/simulador.ts`, que reutiliza el catálogo y las reglas de abajo); el navegador solo guarda los códigos, el GOE y los programas con nombre. No usa la base de datos.
 
 ## Listados: paginación y búsqueda
 
